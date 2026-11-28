@@ -1065,8 +1065,11 @@ function makeRound(){
  }
  return flights;
 }
+function voiceText(text){
+ return String(text).trim().split(/\s+/).map(part=>[...part].join(' ')).join('  ');
+}
 function spokenChunks(flight){
- return [{text:formatFlight(flight),pause:0}];
+ return [{text:voiceText(formatFlight(flight)),pause:0}];
 }
 function loadStats(){
  try{
@@ -1603,8 +1606,11 @@ function makeRound(){
  }
  return codes;
 }
+function voiceText(text){
+ return String(text).trim().split(/\s+/).map(part=>[...part].join(' ')).join('  ');
+}
 function spokenChunks(code){
- return [{text:formatPostcode(code),pause:0}];
+ return [{text:voiceText(formatPostcode(code)),pause:0}];
 }
 function loadStats(){
  try{
@@ -2453,6 +2459,9 @@ function displayOf(item){
  let at=0;
  return item.groups.map(size=>{const part=item.digits.slice(at,at+size);at+=size;return part}).join(' ');
 }
+function voiceText(text){
+ return String(text).trim().split(/\s+/).map(part=>[...part].join(' ')).join('  ');
+}
 function groupsFor(digits){
  if(digits.length===16)return [4,4,4,4];
  if(digits.length===3||digits.length===4)return [digits.length];
@@ -2674,7 +2683,7 @@ function talk(){
  if(!speechOK){el('activityText').textContent='Speech is unavailable in this browser.';return}
  cancelSpeech();
  const token=speechGeneration;
- const text=displayOf(items[position]);
+ const text=voiceText(displayOf(items[position]));
  const utterance=new SpeechSynthesisUtterance(text);
  const voice=systemVoices().find(entry=>entry.voiceURI===el('voice').value);
  if(voice){utterance.voice=voice;utterance.lang=voice.lang||'en-GB'}
