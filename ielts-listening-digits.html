@@ -683,23 +683,17 @@ function groupTimes(){
  return groupMarks.map(mark=>mark.start!==null&&mark.end!==null&&mark.end>=mark.start?(mark.end-mark.start)/1000:0);
 }
 function clockLabel(){
- const live=phase==='speaking'||phase==='answering'||(phase==='review'&&answers[position]&&!answers[position].ok);
- if(live&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
- if(phase==='review'){const result=answers[position];return result?result.elapsed.toFixed(1)+'s':'—'}
+ if(phase==='review'){
+  const result=answers[position];
+  return result?result.elapsed.toFixed(1)+'s':'—';
+ }
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
- if(phase==='review'){
-  const row=answers[position];
-  if(row&&!row.ok&&heardAt!==null){
-   row.elapsed=(performance.now()-heardAt)/1000;
-   const timed=answers.filter(item=>typeof item.elapsed==='number');
-   el('avgTime').textContent=timed.length?(timed.reduce((total,item)=>total+item.elapsed,0)/timed.length).toFixed(1)+'s':'—';
-  }
- }
- if(phase==='speaking'||phase==='answering'||phase==='review'){
+ if(phase==='speaking'||phase==='answering'){
   const cell=document.querySelector('#rows .res-row.active .time-used');
   if(cell)cell.textContent=text;
  }
@@ -904,7 +898,7 @@ function checkAnswer(){
  if(heardAt===null)heardAt=performance.now();
  const elapsed=(performance.now()-heardAt)/1000;
  const ok=typed===digits;
- if(ok)clearClock();else if(clockTimer===null)clockTimer=setInterval(paintClock,100);
+ clearClock();
  if(previous)reviseGroups(digits,previous.input,typed,questionGroups,groupTimes());
  else noteGroups(digits,typed,questionGroups,groupTimes());
  const row={digits,input:typed,ok,elapsed,groups:questionGroups.slice()};
@@ -1207,23 +1201,14 @@ function chosenVoice(){return usableVoices().find(voice=>voice.voiceURI===el('vo
 function clearClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null}}
 function resetClock(){clearClock();heardAt=null}
 function clockLabel(){
- const live=phase==='speaking'||phase==='answering'||(phase==='review'&&answers[position]&&!answers[position].ok);
- if(live&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
  if(phase==='review'){const result=answers[position];return result?result.elapsed.toFixed(1)+'s':'—'}
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
- if(phase==='review'){
-  const row=answers[position];
-  if(row&&!row.ok&&heardAt!==null){
-   row.elapsed=(performance.now()-heardAt)/1000;
-   const timed=answers.filter(item=>typeof item.elapsed==='number');
-   el('avgTime').textContent=timed.length?(timed.reduce((total,item)=>total+item.elapsed,0)/timed.length).toFixed(1)+'s':'—';
-  }
- }
- if(phase==='speaking'||phase==='answering'||phase==='review'){
+ if(phase==='speaking'||phase==='answering'){
   const cell=document.querySelector('#f-rows .res-row.active .time-used');
   if(cell)cell.textContent=text;
  }
@@ -1422,7 +1407,7 @@ function checkAnswer(){
  if(heardAt===null)heardAt=performance.now();
  const elapsed=(performance.now()-heardAt)/1000;
  const ok=typed===flight;
- if(ok)clearClock();else if(clockTimer===null)clockTimer=setInterval(paintClock,100);
+ clearClock();
  if(previous)reviseFlight(flight,previous.ok,ok,elapsed);
  else noteFlight(flight,ok,elapsed);
  const row={flight,input:typed,ok,elapsed};
@@ -1750,23 +1735,14 @@ function chosenVoice(){return usableVoices().find(voice=>voice.voiceURI===el('vo
 function clearClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null}}
 function resetClock(){clearClock();heardAt=null}
 function clockLabel(){
- const live=phase==='speaking'||phase==='answering'||(phase==='review'&&answers[position]&&!answers[position].ok);
- if(live&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
  if(phase==='review'){const result=answers[position];return result?result.elapsed.toFixed(1)+'s':'—'}
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
- if(phase==='review'){
-  const row=answers[position];
-  if(row&&!row.ok&&heardAt!==null){
-   row.elapsed=(performance.now()-heardAt)/1000;
-   const timed=answers.filter(item=>typeof item.elapsed==='number');
-   el('avgTime').textContent=timed.length?(timed.reduce((total,item)=>total+item.elapsed,0)/timed.length).toFixed(1)+'s':'—';
-  }
- }
- if(phase==='speaking'||phase==='answering'||phase==='review'){
+ if(phase==='speaking'||phase==='answering'){
   const cell=document.querySelector('#p-rows .res-row.active .time-used');
   if(cell)cell.textContent=text;
  }
@@ -1959,7 +1935,7 @@ function checkAnswer(){
  if(heardAt===null)heardAt=performance.now();
  const elapsed=(performance.now()-heardAt)/1000;
  const ok=typed===code;
- if(ok)clearClock();else if(clockTimer===null)clockTimer=setInterval(paintClock,100);
+ clearClock();
  if(previous)revisePostcode(code,previous.ok,ok,elapsed);
  else notePostcode(code,ok,elapsed);
  const row={code,input:typed,ok,elapsed};
@@ -2244,21 +2220,11 @@ function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='com
 function displayTime(ms){const remain=Math.max(0,ms);el('timer').textContent=(remain/1000).toFixed(1);el('timer').classList.toggle('urgent',remain<=2000);el('timerTrack').classList.toggle('urgent',remain<=2000);el('timerFill').style.width=(duration?Math.min(100,remain/duration*100):0)+'%';}
 function showElapsed(){
  clearTick();
- const paint=()=>{
-  if(phase!=='review'||answerStartedAt===null){clearTick();return}
-  const row=answers[position];
-  if(!row){clearTick();return}
-  const elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  if(!row.ok)row.elapsed=elapsed;
-  const shown=row.ok?row.elapsed:elapsed;
-  el('timer').textContent=shown.toFixed(1);
-  const cell=el('rows').querySelector('.res-row.active .time-used');
-  if(cell)cell.textContent=shown.toFixed(1)+'s';
-  if(!row.ok)el('avgTime').textContent=(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s';
-  if(row.ok)clearTick();
- };
- paint();
- if(answers[position]&&!answers[position].ok)tick=setInterval(paint,100);
+ const row=answers[position];
+ if(!row)return;
+ el('timer').textContent=row.elapsed.toFixed(1);
+ const cell=el('rows').querySelector('.res-row.active .time-used');
+ if(cell)cell.textContent=row.elapsed.toFixed(1)+'s';
 }
 function beginCountdown(){if(answerStartedAt!==null||(phase!=='speaking'&&phase!=='answering'))return;duration=Number(el('limit').value)*1000;answerStartedAt=performance.now();expiresAt=answerStartedAt+duration;displayTime(duration);clearTick();tick=setInterval(()=>{const remain=expiresAt-performance.now();displayTime(remain);if(remain<=0)finish('timeout')},40);}
 function afterSpeech(token){
@@ -2344,11 +2310,6 @@ function finish(reason){
 }
 function goNext(){
  if(phase!=='review')return;
- const row=answers[position];
- if(row&&!row.ok&&answerStartedAt!==null){
-  row.elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  reviseAttempt(row.target,false,false,row.elapsed);
- }
  clearTick();clearNext();cancelSpeech();
  position++;
  if(position<numbers.length)setUpQuestion();
@@ -2689,21 +2650,11 @@ function refreshStats(){
 function displayTime(ms){const remain=Math.max(0,ms);el('timer').textContent=(remain/1000).toFixed(1);el('timer').classList.toggle('urgent',remain<=3000);el('timerTrack').classList.toggle('urgent',remain<=3000);el('timerFill').style.width=(duration?Math.min(100,remain/duration*100):0)+'%'}
 function showElapsed(){
  clearTick();
- const paint=()=>{
-  if(phase!=='review'||answerStartedAt===null){clearTick();return}
-  const row=answers[position];
-  if(!row){clearTick();return}
-  const elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  if(!row.ok)row.elapsed=elapsed;
-  const shown=row.ok?row.elapsed:elapsed;
-  el('timer').textContent=shown.toFixed(1);
-  const cell=el('rows').querySelector('.res-row.active .time-used');
-  if(cell)cell.textContent=shown.toFixed(1)+'s';
-  if(!row.ok)el('avgTime').textContent=(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s';
-  if(row.ok)clearTick();
- };
- paint();
- if(answers[position]&&!answers[position].ok)tick=setInterval(paint,100);
+ const row=answers[position];
+ if(!row)return;
+ el('timer').textContent=row.elapsed.toFixed(1);
+ const cell=el('rows').querySelector('.res-row.active .time-used');
+ if(cell)cell.textContent=row.elapsed.toFixed(1)+'s';
 }
 function beginCountdown(){if(answerStartedAt!==null||(phase!=='speaking'&&phase!=='answering'))return;duration=Number(el('limit').value)*1000;answerStartedAt=performance.now();expiresAt=answerStartedAt+duration;displayTime(duration);clearTick();tick=setInterval(()=>{const remain=expiresAt-performance.now();displayTime(remain);if(remain<=0)finish('timeout')},40)}
 function afterSpeech(token){
@@ -2840,11 +2791,6 @@ function finish(reason){
 }
 function goNext(){
  if(phase!=='review')return;
- const row=answers[position];
- if(row&&!row.ok&&answerStartedAt!==null){
-  row.elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  reviseAttempt(row.item,false,false,row.elapsed);
- }
  clearTick();clearNext();cancelSpeech();
  position++;
  if(position<items.length)setUpQuestion();
@@ -3112,21 +3058,11 @@ function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='com
 function displayTime(ms){const remain=Math.max(0,ms);el('timer').textContent=(remain/1000).toFixed(1);el('timer').classList.toggle('urgent',remain<=2000);el('timerTrack').classList.toggle('urgent',remain<=2000);el('timerFill').style.width=(duration?Math.min(100,remain/duration*100):0)+'%';}
 function showElapsed(){
  clearTick();
- const paint=()=>{
-  if(phase!=='review'||answerStartedAt===null){clearTick();return}
-  const row=answers[position];
-  if(!row){clearTick();return}
-  const elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  if(!row.ok)row.elapsed=elapsed;
-  const shown=row.ok?row.elapsed:elapsed;
-  el('timer').textContent=shown.toFixed(1);
-  const cell=el('rows').querySelector('.res-row.active .time-used');
-  if(cell)cell.textContent=shown.toFixed(1)+'s';
-  if(!row.ok)el('avgTime').textContent=(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s';
-  if(row.ok)clearTick();
- };
- paint();
- if(answers[position]&&!answers[position].ok)tick=setInterval(paint,100);
+ const row=answers[position];
+ if(!row)return;
+ el('timer').textContent=row.elapsed.toFixed(1);
+ const cell=el('rows').querySelector('.res-row.active .time-used');
+ if(cell)cell.textContent=row.elapsed.toFixed(1)+'s';
 }
 function beginCountdown(){if(answerStartedAt!==null||(phase!=='speaking'&&phase!=='answering'))return;duration=Number(el('limit').value)*1000;answerStartedAt=performance.now();expiresAt=answerStartedAt+duration;displayTime(duration);clearTick();tick=setInterval(()=>{const remain=expiresAt-performance.now();displayTime(remain);if(remain<=0)finish('timeout')},40);}
 function afterSpeech(token){
@@ -3271,11 +3207,6 @@ function finish(reason){
 }
 function goNext(){
  if(phase!=='review')return;
- const row=answers[position];
- if(row&&!row.ok&&answerStartedAt!==null){
-  row.elapsed=Math.max(0,performance.now()-answerStartedAt)/1000;
-  reviseAttempt(row.target,false,false,row.elapsed);
- }
  clearTick();clearNext();cancelSpeech();
  position++;
  if(position<years.length)setUpQuestion();
