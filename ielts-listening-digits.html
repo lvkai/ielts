@@ -26,7 +26,7 @@
 header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;margin-bottom:18px;flex-wrap:wrap}
 .settings{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.setting{display:grid;gap:6px;width:max-content}.setting span{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}.setting select{appearance:none;border:1px solid var(--line);border-radius:10px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;width:100%;min-width:96px;padding:8px 26px 8px 10px;font-weight:700;color:var(--text);font-size:13px}.setting.voice{width:280px}.setting.short{width:104px}.setting.form{width:118px}.setting input[type="text"]{border:1px solid var(--line);border-radius:10px;background:var(--surface);width:76px;padding:8px 10px;font-weight:700;color:var(--text);font-size:13px;letter-spacing:.14em}
 .layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:18px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 9px 36px rgba(35,49,79,.035)}
-.practice{padding:26px 29px 28px;min-height:548px;display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.overline{color:var(--muted);font-size:13px;font-weight:650}.top-metrics{display:flex;align-items:baseline;gap:16px}.timer{min-width:4.6em;font-size:13px;font-weight:750;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}.progress-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.progress-count b{font-size:22px;color:var(--text);font-weight:800}.track{height:5px;margin-top:17px;border-radius:100px;background:#eef1f6;overflow:hidden}.track-fill{width:0;height:100%;border-radius:100px;background:var(--blue);transition:width .25s}
+.practice{padding:26px 29px 28px;min-height:548px;display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.overline{color:var(--muted);font-size:13px;font-weight:650}.top-metrics{display:flex;align-items:baseline;gap:16px}.timer{min-width:4.6em;font-size:13px;font-weight:750;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}.timer.urgent{color:var(--red)}.progress-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.progress-count b{font-size:22px;color:var(--text);font-weight:800}.track{height:5px;margin-top:17px;border-radius:100px;background:#eef1f6;overflow:hidden}.track-fill{width:0;height:100%;border-radius:100px;background:var(--blue);transition:width .25s}
 .activity{display:flex;align-items:center;flex-direction:column;justify-content:center;min-height:268px;text-align:center;padding:28px 0 18px}.sound{height:92px;width:92px;border-radius:27px;border:1px solid #dbe4ff;background:var(--blue-soft);display:flex;align-items:center;justify-content:center;color:var(--blue)}.sound:hover:not(:disabled){background:#e5ecff}.sound svg{width:36px;height:36px}.sound.playing{background:#dbe5ff}.activity-title{font-size:20px;font-weight:760;letter-spacing:-.022em;margin:22px 0 6px}.activity-text{min-height:22px;font-size:13px;color:var(--muted);margin:0;line-height:1.6}
 .input-area{margin-top:auto}.answer-label{display:block;font-size:13px;color:#39465d;font-weight:750;margin-bottom:11px}.answer-row{display:flex;gap:11px}.answer-row input{width:100%;min-width:0;height:63px;padding:0 16px;border:1.5px solid #d6deeb;border-radius:13px;background:#fff;font-size:clamp(18px,2.4vw,26px);font-weight:730;letter-spacing:.14em;color:var(--text);font-variant-numeric:tabular-nums}.answer-row input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #315eea10}.answer-row input:disabled{background:#f9fafc}
 .primary{border:0;background:var(--blue);color:#fff;font-size:14px;font-weight:750;border-radius:13px;padding:0 27px;min-height:63px;white-space:nowrap}.primary:hover:not(:disabled){background:#264fd0}.secondary{border:1px solid #d8e1f0;background:#fff;color:#455874;font-size:13px;font-weight:730;border-radius:12px;padding:11px 16px;min-height:51px}.secondary:hover:not(:disabled){background:#f6f8fc}
@@ -58,16 +58,22 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
  <p class="page-note">Pronunciation works better in Microsoft Edge.</p>
  <div class="mode-tabs" role="tablist" aria-label="Dictation type"><button type="button" class="mode-tab" id="tabNumbers" role="tab" aria-selected="false" aria-controls="panelNumbers">Numbers</button><button type="button" class="mode-tab" id="tabYears" role="tab" aria-selected="false" aria-controls="panelYears">Years</button><button type="button" class="mode-tab" id="tabDigits" role="tab" aria-selected="true" aria-controls="panelDigits">Digits</button><button type="button" class="mode-tab" id="tabPhone" role="tab" aria-selected="false" aria-controls="panelPhone">Phone</button><button type="button" class="mode-tab" id="tabCard" role="tab" aria-selected="false" aria-controls="panelCard">Card</button><button type="button" class="mode-tab" id="tabFlight" role="tab" aria-selected="false" aria-controls="panelFlight">Flight</button><button type="button" class="mode-tab" id="tabPostcode" role="tab" aria-selected="false" aria-controls="panelPostcode">Postcode</button></div>
  <header>
-  <div class="settings" id="settingsDigits" aria-label="Voice, pattern, and gap">
+  <div class="settings" id="settingsDigits" aria-label="Voice, pattern, gap, speed, and limit">
    <label class="setting voice"><span>Voice</span><select id="voice" aria-label="Voice"></select></label>
    <label class="setting"><span>Pattern</span><input id="pattern" type="text" inputmode="numeric" maxlength="30" value="334" autocomplete="off" spellcheck="false" aria-label="Pattern"></label>
    <label class="setting"><span>Gap</span><select id="gap" aria-label="Gap between groups"><option value="0">0s</option><option value="100">0.1s</option><option value="200">0.2s</option><option value="300">0.3s</option><option value="500" selected>0.5s</option></select></label>
+   <label class="setting"><span>Speed</span><select id="speed" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label>
+   <label class="setting"><span>Limit</span><select id="limit" aria-label="Limit"><option value="8">8s</option><option value="12">12s</option><option value="15" selected>15s</option><option value="20">20s</option><option value="30">30s</option></select></label>
   </div>
-  <div class="settings hide" id="settingsFlight" aria-label="Voice and what to hear"><label class="setting voice"><span>Voice</span><select id="f-voice" aria-label="Voice"></select></label>
+  <div class="settings hide" id="settingsFlight" aria-label="Voice, listen, speed, and limit"><label class="setting voice"><span>Voice</span><select id="f-voice" aria-label="Voice"></select></label>
    <label class="setting short"><span>Listen</span><select id="f-part" aria-label="What to hear"><option value="letters">Letters</option><option value="full" selected>Full</option></select></label>
+   <label class="setting"><span>Speed</span><select id="f-speed" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label>
+   <label class="setting"><span>Limit</span><select id="f-limit" aria-label="Limit"><option value="8">8s</option><option value="12">12s</option><option value="15" selected>15s</option><option value="20">20s</option><option value="30">30s</option></select></label>
   </div>
-  <div class="settings hide" id="settingsPostcode" aria-label="Voice and form"><label class="setting voice"><span>Voice</span><select id="p-voice" aria-label="Voice"></select></label>
+  <div class="settings hide" id="settingsPostcode" aria-label="Voice, form, speed, and limit"><label class="setting voice"><span>Voice</span><select id="p-voice" aria-label="Voice"></select></label>
    <label class="setting form"><span>Form</span><select id="p-form" aria-label="Postcode form"><option value="mixed" selected>Mixed</option><option value="a9">M1 1AE</option><option value="a99">B33 8TH</option><option value="aa9">CR2 6XH</option><option value="aa99">DN55 1PT</option><option value="central">W1A 0AX</option></select></label>
+   <label class="setting"><span>Speed</span><select id="p-speed" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label>
+   <label class="setting"><span>Limit</span><select id="p-limit" aria-label="Limit"><option value="8">8s</option><option value="12">12s</option><option value="15" selected>15s</option><option value="20">20s</option><option value="30">30s</option></select></label>
   </div>
   <div class="settings hide" id="settingsYears" aria-label="Test settings">
    <label class="setting voice"><span>Voice</span><select id="y-voice" aria-label="Voice"></select></label>
@@ -93,7 +99,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
  <div id="panelDigits">
  <main class="layout">
   <section class="panel practice" aria-label="Digit dictation">
-   <div class="top"><div class="overline" id="roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="timer" aria-label="Elapsed time">—</span><div class="progress-count"><b id="qIndex">0</b> / <span id="qTotal">10</span></div></div></div>
+   <div class="top"><div class="overline" id="roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="timer" aria-label="Time remaining">—</span><div class="progress-count"><b id="qIndex">0</b> / <span id="qTotal">10</span></div></div></div>
    <div class="track"><div class="track-fill" id="progress"></div></div>
    <div class="activity">
     <button type="button" id="play" class="sound" aria-label="Replay digits" disabled>
@@ -119,7 +125,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
 <div id="panelFlight" class="hide">
  <main class="layout">
   <section class="panel practice" aria-label="Flight number dictation">
-   <div class="top"><div class="overline" id="f-roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="f-timer" aria-label="Elapsed time">—</span><div class="progress-count"><b id="f-qIndex">0</b> / <span id="f-qTotal">10</span></div></div></div>
+   <div class="top"><div class="overline" id="f-roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="f-timer" aria-label="Time remaining">—</span><div class="progress-count"><b id="f-qIndex">0</b> / <span id="f-qTotal">10</span></div></div></div>
    <div class="track"><div class="track-fill" id="f-progress"></div></div>
    <div class="activity">
     <button type="button" id="f-play" class="sound" aria-label="Replay flight number" disabled>
@@ -145,7 +151,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
 <div id="panelPostcode" class="hide">
  <main class="layout">
   <section class="panel practice" aria-label="Postcode dictation">
-   <div class="top"><div class="overline" id="p-roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="p-timer" aria-label="Elapsed time">—</span><div class="progress-count"><b id="p-qIndex">0</b> / <span id="p-qTotal">10</span></div></div></div>
+   <div class="top"><div class="overline" id="p-roundLabel">Ready</div><div class="top-metrics"><span class="timer" id="p-timer" aria-label="Time remaining">—</span><div class="progress-count"><b id="p-qIndex">0</b> / <span id="p-qTotal">10</span></div></div></div>
    <div class="track"><div class="track-fill" id="p-progress"></div></div>
    <div class="activity">
     <button type="button" id="p-play" class="sound" aria-label="Replay postcode" disabled>
@@ -191,7 +197,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
   </section>
   <aside class="panel results" aria-label="Question results">
    <div class="result-top"><div><h2>Results</h2><div class="history-links"><button type="button" id="n-openMissed" class="text-link">Missed</button><button type="button" id="n-openSlow" class="text-link">Slowest</button></div></div><div class="result-metrics"><span class="score">Correct <b id="n-score">0</b> / <b id="n-completed">0</b></span><span class="score">Average time <b id="n-avgTime">—</b></span></div></div>
-   <div class="cols"><span>No.</span><span>You entered</span><span>Answer</span><span>Result</span><span style="text-align:right">Time</span></div>
+   <div class="cols"><span>No.</span><span>Correct</span><span>Yours</span><span>Result</span><span style="text-align:right">Time</span></div>
    <div id="n-rows"></div>
   </aside>
  </main>
@@ -219,7 +225,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
   </section>
   <aside class="panel results" aria-label="Question results">
    <div class="result-top"><div><h2>Results</h2><div class="history-links"><button type="button" id="y-openMissed" class="text-link">Missed</button><button type="button" id="y-openSlow" class="text-link">Slowest</button></div></div><div class="result-metrics"><span class="score">Correct <b id="y-score">0</b> / <b id="y-completed">0</b></span><span class="score">Average time <b id="y-avgTime">—</b></span></div></div>
-   <div class="cols"><span>No.</span><span>You entered</span><span>Answer</span><span>Result</span><span style="text-align:right">Time</span></div>
+   <div class="cols"><span>No.</span><span>Correct</span><span>Yours</span><span>Result</span><span style="text-align:right">Time</span></div>
    <div id="y-rows"></div>
   </aside>
  </main>
@@ -251,7 +257,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
   </section>
   <aside class="panel results" aria-label="Question results">
    <div class="result-top"><div><h2>Results</h2><div class="history-links"><button type="button" id="c-openMissed" class="text-link">Missed</button><button type="button" id="c-openSlow" class="text-link">Slowest</button></div></div><div class="result-metrics"><span class="score">Correct <b id="c-score">0</b> / <b id="c-completed">0</b></span><span class="score">Average time <b id="c-avgTime">—</b></span></div></div>
-   <div class="cols"><span>No.</span><span>You entered</span><span>Answer</span><span>Result</span><span style="text-align:right">Time</span></div>
+   <div class="cols"><span>No.</span><span>Correct</span><span>Yours</span><span>Result</span><span style="text-align:right">Time</span></div>
    <div id="c-rows"></div>
   </aside>
  </main>
@@ -279,7 +285,7 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
   </section>
   <aside class="panel results" aria-label="Question results">
    <div class="result-top"><div><h2>Results</h2><div class="history-links"><button type="button" id="k-openMissed" class="text-link">Missed</button><button type="button" id="k-openSlow" class="text-link">Slowest</button></div></div><div class="result-metrics"><span class="score">Correct <b id="k-score">0</b> / <b id="k-completed">0</b></span><span class="score">Average time <b id="k-avgTime">—</b></span></div></div>
-   <div class="cols"><span>No.</span><span>You entered</span><span>Answer</span><span>Result</span><span style="text-align:right">Time</span></div>
+   <div class="cols"><span>No.</span><span>Correct</span><span>Yours</span><span>Result</span><span style="text-align:right">Time</span></div>
    <div id="k-rows"></div>
   </aside>
  </main>
@@ -359,19 +365,39 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
 </dialog>
 
 <script>
+let hearAudio=null;
+function stopHearAudio(){
+ if(!hearAudio)return;
+ try{hearAudio.pause()}catch(_){}
+ hearAudio=null;
+}
 function withHear(node,label,speak){
  const wrap=document.createElement('span');
  wrap.className='cell-val';
  node.classList.add('val');
  wrap.append(node);
- if(typeof speak!=='function')return wrap;
+ if(typeof speak!=='function'&&typeof speak!=='string')return wrap;
+ const recording=typeof speak==='string';
  const button=document.createElement('button');
  button.type='button';
- button.className='hear';
+ button.className='hear'+(recording?' record':'');
  button.setAttribute('aria-label',label);
  button.title=label;
- button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
- button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();speak()});
+ button.innerHTML=recording
+  ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9.5v5l5-2.5-5-2.5Z" fill="currentColor" stroke="none"/></svg>'
+  :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+ button.addEventListener('click',event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  if(recording){
+   stopHearAudio();
+   const audio=new Audio(speak);
+   hearAudio=audio;
+   audio.play().catch(()=>{});
+   return;
+  }
+  speak();
+ });
  wrap.append(button);
  return wrap;
 }
@@ -380,7 +406,9 @@ const el=id=>document.getElementById(id);
 const DIGIT=['oh','one','two','three','four','five','six','seven','eight','nine'];
 const ROUND=10,MAX_DIGITS=30,DEFAULT_PATTERN='334',VOICE_KEY='ielts-digit-voice',GAP_KEY='ielts-digit-gap',PATTERN_KEY='ielts-digit-pattern',STATS_KEY='ielts-digit-stats',MISS_KEY='ielts-digit-misses';
 const speechOK=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
-let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,clockTimer=null,groupMarks=[],activePattern=[3,3,4],roundPattern=[3,3,4],questionGroups=[3,3,4],missedRound=false,missLength=0,slowLength=0;
+let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,expiresAt=0,clockTimer=null,groupMarks=[],activePattern=[3,3,4],roundPattern=[3,3,4],questionGroups=[3,3,4],missedRound=false,missLength=0,slowLength=0;
+function speechRate(){return Number(el('speed').value)||1}
+function limitMs(){return Math.max(1000,(Number(el('limit').value)||15)*1000)}
 function randomBelow(n){
  if(n<=1)return 0;
  if(globalThis.crypto?.getRandomValues){
@@ -681,7 +709,9 @@ function clearClock(){
 function resetClock(){
  clearClock();
  heardAt=null;
+ expiresAt=0;
  groupMarks=[];
+ el('timer').classList.remove('urgent');
 }
 function groupCountFor(){return Math.max(1,questionGroups.length)}
 function groupDigitEnd(index,total){
@@ -719,20 +749,24 @@ function clockLabel(){
   const result=answers[position];
   return result?result.elapsed.toFixed(1)+'s':'—';
  }
- if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return (Math.max(0,expiresAt-performance.now())/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
  if(phase==='speaking'||phase==='answering'){
+  const remain=heardAt===null?0:expiresAt-performance.now();
+  el('timer').classList.toggle('urgent',remain<=2000);
   const cell=document.querySelector('#rows .res-row.active .time-used');
-  if(cell)cell.textContent=text;
- }
+  if(cell)cell.textContent=((performance.now()-heardAt)/1000).toFixed(1)+'s';
+  if(remain<=0){clearClock();checkAnswer(true)}
+ }else el('timer').classList.remove('urgent');
 }
 function startClock(){
  if(heardAt!==null||phase==='review')return;
  heardAt=performance.now();
+ expiresAt=heardAt+limitMs();
  clearClock();
  paintClock();
  clockTimer=setInterval(paintClock,100);
@@ -766,7 +800,7 @@ function readCell(parts){
   held=utterance;
   if(voice){try{utterance.voice=voice}catch(_){} utterance.lang=voice.lang||'en-GB'}
   else utterance.lang='en-GB';
-  utterance.rate=1;
+  utterance.rate=speechRate();
   let moved=false;
   let watch=null;
   const advance=()=>{
@@ -780,7 +814,7 @@ function readCell(parts){
   };
   utterance.onend=advance;
   utterance.onerror=()=>{moved=true};
-  watch=setTimeout(advance,400+list[index].split(' ').length*800);
+  watch=setTimeout(advance,400+list[index].split(' ').length*800/Math.max(0.5,speechRate()));
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){moved=true}
  };
  setTimeout(()=>{if(token===speechGeneration)speakAt(0)},40);
@@ -794,7 +828,7 @@ function playDigits(){
  const digits=items[position];
  const groups=spokenGroups(digits);
  const voice=chosenVoice();
- const rate=1;
+ const rate=speechRate();
  let settled=false;
  const finish=()=>{
   if(settled||token!==speechGeneration)return;
@@ -840,7 +874,7 @@ function playDigits(){
   };
   utterance.onend=advance;
   utterance.onerror=()=>{if(!moved)fail()};
-  watch=setTimeout(advance,400+groups[index].split(' ').length*800);
+  watch=setTimeout(advance,400+groups[index].split(' ').length*800/Math.max(0.5,rate));
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){fail()}
  };
  setTimeout(()=>{if(token===speechGeneration)speakAt(0)},40);
@@ -883,7 +917,7 @@ function renderRows(){
   const truthLine=result?digitLine(result.digits,result.input,groups):digitLine('');
   if(result)truthLine.classList.add('truth');
   const truth=withHear(truthLine,'Read the correct answer',result&&result.digits?()=>readCell(spokenGroups(result.digits,groups)):null);
-  const entered=withHear(enteredLine,'Read your answer',result&&result.input?()=>readCell(spokenGroups(result.input,groups)):null);
+  const entered=withHear(enteredLine,'Play your answer',result&&result.input?()=>readCell(spokenGroups(result.input,groups)):null);
   const status=document.createElement('span');
   status.className='status '+(result?(result.ok?'good':'bad'):(active?'current':'mute'));
   status.textContent=result?(result.ok?'✓':'×'):(active?'NOW':'—');
@@ -918,6 +952,9 @@ function showControls(){
  el('play').disabled=!running;
  el('voice').disabled=running||!usableVoices().length;
  el('pattern').disabled=running;
+ el('gap').disabled=running;
+ el('speed').disabled=running;
+ el('limit').disabled=running;
 }
 function openQuestion(){
  phase='speaking';
@@ -1085,7 +1122,9 @@ const el=id=>document.getElementById('f-'+id);
 const AIRLINES=[...new Set('BA VS EK QR EY SQ CX QF NZ AC AA UA DL AF LH KL SK AY IB TK AI TG MH GA JL NH KE OZ CA MU CZ HU CI BR PR UL SA ET MS SV WY GF KU LY OS LX SN TP FI LO AZ AM LA AR CM AV FJ VN BI KQ AT AH RJ JQ VA HA AS WN PK BG ME'.split(' '))];
 const ROUND=10,VOICE_KEY='ielts-flight-voice',PART_KEY='ielts-flight-part',STATS_KEY='ielts-flight-stats';
 const speechOK=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
-let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,clockTimer=null;
+let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,expiresAt=0,clockTimer=null;
+function speechRate(){return Number(el('speed').value)||1}
+function limitMs(){return Math.max(1000,(Number(el('limit').value)||15)*1000)}
 function randomBelow(n){
  if(n<=1)return 0;
  if(globalThis.crypto?.getRandomValues){
@@ -1275,23 +1314,27 @@ function fillVoices(){
 function rememberVoice(){try{localStorage.setItem(VOICE_KEY,el('voice').value)}catch(_){}}
 function chosenVoice(){return usableVoices().find(voice=>voice.voiceURI===el('voice').value)||null}
 function clearClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null}}
-function resetClock(){clearClock();heardAt=null}
+function resetClock(){clearClock();heardAt=null;expiresAt=0;el('timer').classList.remove('urgent')}
 function clockLabel(){
  if(phase==='review'){const result=answers[position];return result?result.elapsed.toFixed(1)+'s':'—'}
- if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return (Math.max(0,expiresAt-performance.now())/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
  if(phase==='speaking'||phase==='answering'){
+  const remain=heardAt===null?0:expiresAt-performance.now();
+  el('timer').classList.toggle('urgent',remain<=2000);
   const cell=document.querySelector('#f-rows .res-row.active .time-used');
-  if(cell)cell.textContent=text;
- }
+  if(cell)cell.textContent=((performance.now()-heardAt)/1000).toFixed(1)+'s';
+  if(remain<=0){clearClock();checkAnswer(true)}
+ }else el('timer').classList.remove('urgent');
 }
 function startClock(){
  if(heardAt!==null||phase==='review')return;
  heardAt=performance.now();
+ expiresAt=heardAt+limitMs();
  clearClock();
  paintClock();
  clockTimer=setInterval(paintClock,100);
@@ -1324,7 +1367,7 @@ function readCell(text){
   held=utterance;
   if(voice){try{utterance.voice=voice}catch(_){} utterance.lang=voice.lang||'en-GB'}
   else utterance.lang='en-GB';
-  utterance.rate=1;
+  utterance.rate=speechRate();
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){}
  },40);
 }
@@ -1362,7 +1405,7 @@ function playFlight(){
    try{utterance.voice=voice}catch(_){}
    utterance.lang=voice.lang||'en-GB';
   }else utterance.lang='en-GB';
-  utterance.rate=1;
+  utterance.rate=speechRate();
   let moved=false;
   let watch=null;
   const advance=()=>{
@@ -1383,7 +1426,7 @@ function playFlight(){
   };
   utterance.onend=advance;
   utterance.onerror=()=>{if(!moved)fail()};
-  watch=setTimeout(advance,400+chunks[index].text.split(' ').length*800);
+  watch=setTimeout(advance,400+chunks[index].text.split(' ').length*800/Math.max(0.5,speechRate()));
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){fail()}
  };
  setTimeout(()=>{if(token===speechGeneration)speakAt(0)},40);
@@ -1421,7 +1464,7 @@ function renderRows(){
   const enteredLine=result?flightLine(result.input,result.flight):flightLine('');
   if(result)truthLine.classList.add('truth');
   const truth=withHear(truthLine,'Read the correct answer',result&&result.flight?()=>readCell(voiceText(formatFlight(result.flight))):null);
-  const entered=withHear(enteredLine,'Read your answer',result&&result.input?()=>readCell(voiceText(formatFlight(result.input))):null);
+  const entered=withHear(enteredLine,'Play your answer',result&&result.input?()=>readCell(voiceText(formatFlight(result.input))):null);
   const status=document.createElement('span');
   status.className='status '+(result?(result.ok?'good':'bad'):(active?'current':'mute'));
   status.textContent=result?(result.ok?'✓':'×'):(active?'NOW':'—');
@@ -1457,6 +1500,8 @@ function showControls(){
  const locked=running||!usableVoices().length;
  el('voice').disabled=locked;
  el('part').disabled=running;
+ el('speed').disabled=running;
+ el('limit').disabled=running;
 }
 function openQuestion(){
  phase='speaking';
@@ -1623,7 +1668,9 @@ const SINGLE=['B','E','G','L','M','N','S','W'];
 const DOUBLE='AB AL BA BB BD BH BL BN BR BS BT CA CB CF CH CM CO CR CT CV CW DA DD DE DG DH DL DN DT DY EH EN EX FK FY GL GU HA HD HG HP HR HS HU HX IG IP IV KA KT KW KY LA LD LE LL LN LS LU ME MK ML NE NG NN NP NR NW OL OX PA PE PH PL PO PR RG RH RM SA SE SG SK SL SM SN SO SP SR SS ST SW SY TA TD TF TN TQ TR TS TW UB WA WD WF WN WR WS WV YO ZE'.split(' ');
 const ROUND=10,VOICE_KEY='ielts-postcode-voice',FORM_KEY='ielts-postcode-form',STATS_KEY='ielts-postcode-stats';
 const speechOK=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
-let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,clockTimer=null;
+let items=[],answers=[],position=0,phase='idle',speechGeneration=0,gapTimer=null,held=null,heardAt=null,expiresAt=0,clockTimer=null;
+function speechRate(){return Number(el('speed').value)||1}
+function limitMs(){return Math.max(1000,(Number(el('limit').value)||15)*1000)}
 function randomBelow(n){
  if(n<=1)return 0;
  if(globalThis.crypto?.getRandomValues){
@@ -1837,23 +1884,27 @@ function fillVoices(){
 function rememberVoice(){try{localStorage.setItem(VOICE_KEY,el('voice').value)}catch(_){}}
 function chosenVoice(){return usableVoices().find(voice=>voice.voiceURI===el('voice').value)||null}
 function clearClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null}}
-function resetClock(){clearClock();heardAt=null}
+function resetClock(){clearClock();heardAt=null;expiresAt=0;el('timer').classList.remove('urgent')}
 function clockLabel(){
  if(phase==='review'){const result=answers[position];return result?result.elapsed.toFixed(1)+'s':'—'}
- if((phase==='speaking'||phase==='answering')&&heardAt!==null)return ((performance.now()-heardAt)/1000).toFixed(1)+'s';
+ if((phase==='speaking'||phase==='answering')&&heardAt!==null)return (Math.max(0,expiresAt-performance.now())/1000).toFixed(1)+'s';
  return '—';
 }
 function paintClock(){
  const text=clockLabel();
  el('timer').textContent=text;
  if(phase==='speaking'||phase==='answering'){
+  const remain=heardAt===null?0:expiresAt-performance.now();
+  el('timer').classList.toggle('urgent',remain<=2000);
   const cell=document.querySelector('#p-rows .res-row.active .time-used');
-  if(cell)cell.textContent=text;
- }
+  if(cell)cell.textContent=((performance.now()-heardAt)/1000).toFixed(1)+'s';
+  if(remain<=0){clearClock();checkAnswer(true)}
+ }else el('timer').classList.remove('urgent');
 }
 function startClock(){
  if(heardAt!==null||phase==='review')return;
  heardAt=performance.now();
+ expiresAt=heardAt+limitMs();
  clearClock();
  paintClock();
  clockTimer=setInterval(paintClock,100);
@@ -1885,7 +1936,7 @@ function readCell(text){
   held=utterance;
   if(voice){try{utterance.voice=voice}catch(_){} utterance.lang=voice.lang||'en-GB'}
   else utterance.lang='en-GB';
-  utterance.rate=1;
+  utterance.rate=speechRate();
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){}
  },40);
 }
@@ -1921,7 +1972,7 @@ function playPostcode(){
    try{utterance.voice=voice}catch(_){}
    utterance.lang=voice.lang||'en-GB';
   }else utterance.lang='en-GB';
-  utterance.rate=1;
+  utterance.rate=speechRate();
   let moved=false;
   let watch=null;
   const advance=()=>{
@@ -1942,7 +1993,7 @@ function playPostcode(){
   };
   utterance.onend=advance;
   utterance.onerror=()=>{if(!moved)fail()};
-  watch=setTimeout(advance,400+chunks[index].text.split(' ').length*800);
+  watch=setTimeout(advance,400+chunks[index].text.split(' ').length*800/Math.max(0.5,speechRate()));
   try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){fail()}
  };
  setTimeout(()=>{if(token===speechGeneration)speakAt(0)},40);
@@ -1980,7 +2031,7 @@ function renderRows(){
   const enteredLine=result?postcodeLine(result.input,result.code):postcodeLine('');
   if(result)truthLine.classList.add('truth');
   const truth=withHear(truthLine,'Read the correct answer',result&&result.code?()=>readCell(voiceText(formatPostcode(result.code))):null);
-  const entered=withHear(enteredLine,'Read your answer',result&&result.input?()=>readCell(voiceText(formatPostcode(result.input))):null);
+  const entered=withHear(enteredLine,'Play your answer',result&&result.input?()=>readCell(voiceText(formatPostcode(result.input))):null);
   const status=document.createElement('span');
   status.className='status '+(result?(result.ok?'good':'bad'):(active?'current':'mute'));
   status.textContent=result?(result.ok?'✓':'×'):(active?'NOW':'—');
@@ -2016,6 +2067,8 @@ function showControls(){
  const locked=running||!usableVoices().length;
  el('voice').disabled=locked;
  el('form').disabled=running;
+ el('speed').disabled=running;
+ el('limit').disabled=running;
 }
 function openQuestion(){
  phase='speaking';
@@ -2366,7 +2419,7 @@ function refreshRows(){const host=el('rows');host.replaceChildren();for(let i=0;
  const c5=document.createElement('span');c5.className='time-used'+(result?'':' hidden-val');c5.textContent=result?result.elapsed.toFixed(1)+'s':'—';
  const yoursSpeak=result&&/^(?:[1-9]|[1-9][0-9])$/.test(String(result.input||''))?()=>readCell(english(Number(result.input))):null;
  const correctSpeak=result?()=>readCell(english(result.target)):null;
- row.append(c1,withHear(c2,'Read your answer',yoursSpeak),withHear(c3,'Read the correct answer',correctSpeak),c4,c5);host.append(row);
+ row.append(c1,withHear(c3,'Read the correct answer',correctSpeak),withHear(c2,'Play your answer',yoursSpeak),c4,c5);host.append(row);
  }}
 function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='complete'?String(numbers.length):String(Math.min(position+1,numbers.length));el('roundLabel').textContent=phase==='idle'?'Ready':phase==='complete'?'Round complete':`Question ${position+1} · ${phase==='speaking'?'Playing':phase==='answering'?'Your turn':phase==='review'?'Checked':'Next question'}`;
  el('qTotal').textContent=String(numbers.length||10);el('progress').style.width=(numbers.length?(answers.length/numbers.length*100):0)+'%';el('score').textContent=String(answers.filter(a=>a.ok).length);el('completed').textContent=String(answers.length);el('avgTime').textContent=answers.length?(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s':'—';refreshRows();}
@@ -2822,7 +2875,7 @@ function refreshRows(){
    yoursSpeak=()=>readCell(spoken);
   }
   const correctSpeak=result?()=>readCell(voiceText(displayOf(result.item))):null;
-  row.append(c1,withHear(c2,'Read your answer',yoursSpeak),withHear(c3,'Read the correct answer',correctSpeak),c4,c5);host.append(row);
+  row.append(c1,withHear(c3,'Read the correct answer',correctSpeak),withHear(c2,'Play your answer',yoursSpeak),c4,c5);host.append(row);
  }
 }
 function kindLabel(){return mode==='card'?'Card':'Phone'}
@@ -3066,9 +3119,19 @@ function parseYearPhrase(text){
  if(!cleaned)return null;
  const digits=[...cleaned.matchAll(/\b(\d{4})\b/g)].map(match=>Number(match[1])).filter(yearInRange);
  if(digits.length)return digits[digits.length-1];
+ const spaced=cleaned.match(/\b(\d)\s+(\d)\s+(\d)\s+(\d)\b/);
+ if(spaced){
+  const year=Number(spaced[1]+spaced[2]+spaced[3]+spaced[4]);
+  if(yearInRange(year))return year;
+ }
+ const pair=cleaned.match(/\b(\d{2})\s+(\d{2})\b/);
+ if(pair){
+  const year=Number(pair[1]+pair[2]);
+  if(yearInRange(year))return year;
+ }
  const values=[];
  for(const token of cleaned.split(' ')){
-  if(token==='and'||token==='a'||token==='the')continue;
+  if(token==='and'||token==='a'||token==='the'||token==='year'||token==='years'||token==='in'||token==='is'||token==='was'||token==='of'||token==='to')continue;
   if(token==='thousand'){
    const base=values.length?values.pop():1;
    if(typeof base!=='number'||base<1||base>9)return null;
@@ -3089,12 +3152,20 @@ function parseYearPhrase(text){
   const sum=values.reduce((total,value)=>total+value,0);
   return yearInRange(sum)?sum:null;
  }
+ if(values.length===4&&values.every(value=>value>=0&&value<=9)){
+  const year=values[0]*1000+values[1]*100+values[2]*10+values[3];
+  if(yearInRange(year))return year;
+ }
  if(values.length===1)return yearInRange(values[0])?values[0]:null;
  const head=values[0];
  const rest=values.slice(1).reduce((total,value)=>total+value,0);
  if(head>=13&&head<=99&&rest>=0&&rest<=99&&(head<20||rest>=10||values.length>2)){
   const year=head*100+rest;
   return yearInRange(year)?year:null;
+ }
+ if(values.length===2&&values.every(value=>value>=10&&value<=99)){
+  const year=values[0]*100+values[1];
+  if(yearInRange(year))return year;
  }
  return null;
 }
@@ -3175,7 +3246,7 @@ function playCompletionSound(perfect){
  if(completionAudio.state==='running')play();
  else completionAudio.resume().then(()=>{if(completionAudio.state==='running'&&phase==='complete'&&answers.every(x=>x.ok)===perfect)play()}).catch(()=>{});
 }
-let years=[],answers=[],position=0,phase='idle',roundMode='dictation',speechGeneration=0,speechEndTimer=null,gapTimer=null,activeClip=null,tick=null,nextTimer=null,shadowNextTimer=null,recognizer=null,listenGeneration=0,shadowTasks=[],expiresAt=0,duration=5000,answerStartedAt=null,reviewMisses=[];
+let years=[],answers=[],position=0,phase='idle',roundMode='dictation',speechGeneration=0,speechEndTimer=null,gapTimer=null,activeClip=null,tick=null,nextTimer=null,shadowNextTimer=null,recognizer=null,listenGeneration=0,shadowTasks=[],micStream=null,mediaRecorder=null,recordChunks=[],expiresAt=0,duration=5000,answerStartedAt=null,reviewMisses=[];
 const STATS_KEY='ielts-year-dictation-stats';
 function loadStats(){try{const raw=JSON.parse(localStorage.getItem(STATS_KEY)||'{}');return raw&&typeof raw==='object'?raw:{}}catch(_){return{}}}
 let yearStats=loadStats();
@@ -3316,15 +3387,15 @@ function refreshRows(){const host=el('rows');host.replaceChildren();for(let i=0;
  if(result&&!pending){const outcome=expiredEmpty?'Time expired without input':result.ok?'Correct':'Incorrect';c4.setAttribute('aria-label',outcome);c4.title=result.reason==='timeout'?outcome+' · Auto-submitted at time limit':outcome;}
  const c5=document.createElement('span');c5.className='time-used'+(result&&!pending?'':' hidden-val');c5.textContent=result&&!pending?result.elapsed.toFixed(1)+'s':'—';
  const yoursRaw=result&&!pending&&result.input&&result.input!=='—'?String(result.input):'';
- const yoursSpeak=/^\d{4}$/.test(yoursRaw)?()=>readCell(yearPhrase(Number(yoursRaw))):/^\d+$/.test(yoursRaw)?()=>readCell([...yoursRaw].join(' ')):null;
- const correctSpeak=result?()=>readCell(yearPhrase(result.target)):null;
- row.append(c1,withHear(c2,'Read your answer',yoursSpeak),withHear(c3,'Read the correct answer',correctSpeak),c4,c5);host.append(row);
+ const hasRecording=Boolean(result&&result.recording);
+ const yoursPlay=hasRecording?result.recording:(/^\d{4}$/.test(yoursRaw)?()=>readCell(yearPhrase(Number(yoursRaw))):((/^\d+$/.test(yoursRaw)||(result&&result.heard))?()=>readCell(result.heard||[...yoursRaw].join(' ')):null));
+ const yoursLabel=hasRecording?'Play your recording':'Play your answer';
+ const correctSpeak=result&&!pending?()=>readCell(yearPhrase(result.target)):null;
+ row.append(c1,withHear(c3,'Read the correct answer',correctSpeak),withHear(c2,yoursLabel,yoursPlay),c4,c5);host.append(row);
  }}
 function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='complete'?String(years.length):String(Math.min(position+1,years.length));el('roundLabel').textContent=phase==='idle'?'Ready':phase==='complete'?'Round complete':`Question ${position+1} · ${phase==='speaking'?'Playing':phase==='answering'?(roundMode==='shadow'?'Repeat':'Your turn'):phase==='review'?'Checked':'Next question'}`;
  const scored=answers.filter(a=>a&&!a.pending);
  el('qTotal').textContent=String(years.length||10);el('progress').style.width=(years.length?(answers.length/years.length*100):0)+'%';el('score').textContent=String(scored.filter(a=>a.ok).length);el('completed').textContent=String(scored.length);el('avgTime').textContent=scored.length?(scored.reduce((total,item)=>total+item.elapsed,0)/scored.length).toFixed(1)+'s':'—';
- const yoursHead=document.querySelector('#panelYears .cols span:nth-child(2)');
- if(yoursHead)yoursHead.textContent=roundMode==='shadow'&&phase!=='idle'?'You said':'You entered';
  syncAnswerBox();
  renderTaskQueue();
  refreshRows();}
@@ -3445,7 +3516,7 @@ function talk(){
 }
 function syncAnswerBox(){el('inputArea').classList.toggle('hide',roundMode==='shadow'&&phase!=='idle')}
 function clearShadowNext(){if(shadowNextTimer!==null){clearTimeout(shadowNextTimer);shadowNextTimer=null}}
-function clearShadowTasks(){listenGeneration++;shadowTasks=[];renderTaskQueue()}
+function clearShadowTasks(){listenGeneration++;shadowTasks=[];stopRecording(true);renderTaskQueue()}
 function stopListen(){
  listenGeneration++;
  const rec=recognizer;
@@ -3453,7 +3524,47 @@ function stopListen(){
  if(!rec)return;
  try{rec.onresult=null;rec.onerror=null;rec.onend=null;rec.stop()}catch(_){}
 }
+function releaseMic(){
+ stopRecording(true);
+ if(!micStream)return;
+ micStream.getTracks().forEach(track=>track.stop());
+ micStream=null;
+}
 function speechRecognizerOK(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function recorderOK(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
+async function ensureMic(){
+ if(micStream&&micStream.getTracks().some(track=>track.readyState==='live'))return micStream;
+ micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+ return micStream;
+}
+function startRecording(stream){
+ stopRecording(true);
+ recordChunks=[];
+ const types=['audio/webm;codecs=opus','audio/webm','audio/mp4'];
+ const mime=types.find(type=>window.MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type))||'';
+ try{mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(_){try{mediaRecorder=new MediaRecorder(stream)}catch(error){mediaRecorder=null;return null}}
+ mediaRecorder.ondataavailable=event=>{if(event.data&&event.data.size)recordChunks.push(event.data)};
+ try{mediaRecorder.start(120)}catch(_){try{mediaRecorder.start()}catch(error){mediaRecorder=null;return null}}
+ return mediaRecorder;
+}
+function stopRecording(discard){
+ const recorder=mediaRecorder;
+ mediaRecorder=null;
+ if(!recorder||recorder.state==='inactive'){
+  if(discard)recordChunks=[];
+  return Promise.resolve(discard?null:(recordChunks.length?URL.createObjectURL(new Blob(recordChunks,{type:recordChunks[0]&&recordChunks[0].type||'audio/webm'})):null));
+ }
+ return new Promise(resolve=>{
+  const finish=()=>{
+   const chunks=recordChunks.slice();
+   recordChunks=[];
+   if(discard||!chunks.length){resolve(null);return}
+   resolve(URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType||chunks[0].type||'audio/webm'})));
+  };
+  recorder.onstop=finish;
+  try{recorder.stop()}catch(_){finish()}
+ });
+}
 function renderTaskQueue(){
  const host=el('taskQueue');
  const list=el('taskList');
@@ -3488,26 +3599,12 @@ function upsertShadowTask(task){
  if(shadowTasks.length>8)shadowTasks.length=8;
  renderTaskQueue();
 }
-function primeMic(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR)return Promise.resolve(false);
- return new Promise(resolve=>{
-  let done=false;
-  const finish=ok=>{if(done)return;done=true;resolve(ok)};
-  let rec;
-  try{rec=new SR()}catch(_){finish(false);return}
-  rec.lang='en-GB';
-  rec.continuous=false;
-  rec.interimResults=false;
-  rec.onstart=()=>{finish(true);try{rec.stop()}catch(_){}};
-  rec.onend=()=>finish(true);
-  rec.onerror=event=>{
-   const blocked=event&&(event.error==='not-allowed'||event.error==='service-not-allowed'||event.error==='audio-capture');
-   if(blocked)finish(false);
-  };
-  try{rec.start()}catch(_){finish(false)}
-  setTimeout(()=>finish(false),12000);
- });
+async function primeMic(){
+ if(!recorderOK()||!speechRecognizerOK())return false;
+ try{
+  await ensureMic();
+  return true;
+ }catch(_){return false}
 }
 function listenForYear(ms,task,onLive,onSettle){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -3532,7 +3629,7 @@ function listenForYear(ms,task,onLive,onSettle){
  };
  rec.lang='en-GB';
  rec.interimResults=true;
- rec.continuous=true;
+ rec.continuous=false;
  rec.maxAlternatives=5;
  rec.onresult=event=>{
   if(token!==listenGeneration||settled)return;
@@ -3546,25 +3643,35 @@ function listenForYear(ms,task,onLive,onSettle){
   if(text)onLive(text);
   if(!text)return;
   if(quiet)clearTimeout(quiet);
-  quiet=setTimeout(()=>settle({text,alts:[...alts]}),650);
+  const finalHit=[...event.results].some(result=>result.isFinal);
+  quiet=setTimeout(()=>settle({text,alts:[...alts]}),finalHit?500:900);
  };
  rec.onerror=event=>{
   if(token!==listenGeneration||settled)return;
   const blocked=event&&(event.error==='not-allowed'||event.error==='service-not-allowed'||event.error==='audio-capture');
-  if(blocked)settle(null);
+  if(blocked){settle(text?{text,alts:[...alts]}:null);return}
+  if(event&&event.error==='no-speech'){
+   if(text){settle({text,alts:[...alts]});return}
+   try{rec.start()}catch(_){settle(null)}
+  }
  };
- rec.onend=()=>{if(!settled)settle({text,alts:[...alts]})};
+ rec.onend=()=>{
+  if(settled||token!==listenGeneration)return;
+  if(text){settle({text,alts:[...alts]});return}
+  try{rec.start()}catch(_){settle(null)}
+ };
  try{rec.start()}catch(_){settle(null);return}
- watch=setTimeout(()=>settle({text,alts:[...alts]}),ms);
+ watch=setTimeout(()=>settle(text?{text,alts:[...alts]}:null),ms);
 }
-function completeShadowTask(task,heard,elapsed){
+function completeShadowTask(task,heard,elapsed,recording){
  if(task.status==='done')return;
- const pool=heard?[heard.text,...(heard.alts||[])]:[];
+ const pool=heard?[heard.text,...(heard.alts||[])].filter(Boolean):[];
+ if(task.live&&!pool.includes(task.live))pool.unshift(task.live);
  const year=heardYear(pool,task.target);
- const said=heard&&String(heard.text||'').trim();
+ const said=(heard&&String(heard.text||'').trim())||task.live||'';
  const input=year!=null?String(year):(said?(said.length>48?said.slice(0,48)+'…':said):'—');
  const ok=year===task.target;
- const row={target:task.target,input,valid:year!=null,ok,elapsed,reason:ok?'correct':'wrong'};
+ const row={target:task.target,input,valid:year!=null,ok,elapsed,reason:ok?'correct':'wrong',heard:said,recording:recording||null};
  const previous=answers[task.index];
  if(previous&&!previous.pending)reviseAttempt(task.target,previous.ok,ok,elapsed);
  else noteAttempt(task.target,ok,elapsed);
@@ -3586,7 +3693,7 @@ function advanceShadow(fromIndex){
  stopListen();
  position++;
  if(position<years.length){
-  setTimeout(()=>{if(roundMode==='shadow'&&position<years.length&&(phase==='review'||phase==='answering'||phase==='speaking'||phase==='idle'))setUpQuestion()},180);
+  setTimeout(()=>{if(roundMode==='shadow'&&position<years.length&&(phase==='review'||phase==='answering'||phase==='speaking'||phase==='idle'))setUpQuestion()},420);
   phase='review';
  }else{
   phase='review';
@@ -3599,21 +3706,22 @@ function advanceShadow(fromIndex){
   }
  }
 }
-function sealShadowListen(task,heard){
+async function sealShadowListen(task,heard){
  if(task.status!=='listening')return;
  const elapsed=answerStartedAt===null?0:Math.min(duration,Math.max(0,performance.now()-answerStartedAt))/1000;
  task.status='checking';
- task.heard=heard&&heard.text?String(heard.text).trim():'';
+ task.heard=(heard&&heard.text?String(heard.text).trim():'')||task.live||'';
  upsertShadowTask(task);
  clearTick();
  el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';
+ const recording=await stopRecording(false);
  if(!answers[task.index]){
   while(answers.length<task.index)answers.push({target:years[answers.length],input:'—',valid:false,ok:false,elapsed:0,reason:'missing'});
-  answers.push({target:task.target,input:'…',valid:false,ok:false,elapsed,reason:'pending',pending:true});
- }
+  answers.push({target:task.target,input:'…',valid:false,ok:false,elapsed,reason:'pending',pending:true,recording:recording||null});
+ }else if(recording)answers[task.index].recording=recording;
  refreshStats();
  advanceShadow(task.index);
- setTimeout(()=>completeShadowTask(task,heard,elapsed),0);
+ setTimeout(()=>completeShadowTask(task,heard,elapsed,recording),0);
 }
 function startShadowAnswer(){
  const index=position;
@@ -3625,10 +3733,15 @@ function startShadowAnswer(){
  const listenToken=++listenGeneration;
  const task={id:listenToken,listenToken,index,target,status:'listening',live:'',heard:'',input:'',year:null,ok:null};
  upsertShadowTask(task);
- setTimeout(()=>{
+ setTimeout(async()=>{
   if(listenToken!==listenGeneration||position!==index||(phase!=='answering'&&phase!=='speaking'))return;
   if(answerStartedAt===null)beginCountdown();
   const ms=duration||Number(el('limit').value)*1000||5000;
+  try{
+   const stream=await ensureMic();
+   if(listenToken!==listenGeneration)return;
+   startRecording(stream);
+  }catch(_){}
   listenForYear(ms,task,live=>{
    if(listenToken!==listenGeneration||task.status!=='listening')return;
    task.live=live;
@@ -3638,10 +3751,11 @@ function startShadowAnswer(){
    if(listenToken!==listenGeneration)return;
    sealShadowListen(task,heard);
   });
- },220);
+ },360);
 }
 async function startShadowRound(){
  if(!speechRecognizerOK()){el('activityText').textContent='Shadowing needs speech recognition in Microsoft Edge or Chrome.';return}
+ if(!recorderOK()){el('activityText').textContent='Shadowing needs microphone recording in this browser.';return}
  el('shadow').disabled=true;
  el('start').disabled=true;
  el('activityText').textContent='Allow the microphone to repeat the years.';
@@ -3659,10 +3773,11 @@ function startSet(pool){
  const source=pool&&pool.length?pool:availableYears();
  if(!source.length){el('activityText').textContent='Choose a voice, then start the round.';return}
  prepareDing();clearTick();clearNext();clearShadowNext();clearShadowTasks();cancelSpeech();
+ if(roundMode!=='shadow')releaseMic();
  years=randomize(source).slice(0,10);answers=[];position=0;phase='idle';showRoundControls(true);
  setUpQuestion();
 }
-function stopRound(){if(phase==='idle'||phase==='complete')return;clearTick();clearNext();clearShadowNext();clearShadowTasks();cancelSpeech();const answered=answers.filter(item=>item&&!item.pending).length;el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';
+function stopRound(){if(phase==='idle'||phase==='complete')return;clearTick();clearNext();clearShadowNext();clearShadowTasks();cancelSpeech();releaseMic();const answered=answers.filter(item=>item&&!item.pending).length;el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';
  if(!answered){years=[];position=0;phase='idle';reviewMisses=[];el('activityTitle').textContent='Ready to begin?';el('activityText').textContent='Round stopped.';showRoundControls(false);el('retry').classList.add('hide');refreshStats();return}
  phase='complete';reviewMisses=answers.filter(x=>x&&!x.pending&&!x.ok).map(x=>x.target);const correct=answers.filter(x=>x&&!x.pending&&x.ok).length;el('activityTitle').textContent='Round stopped';el('activityText').textContent=`Stopped after ${answered} of ${years.length}.`;showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);refreshStats()}
 function finish(reason,force){
@@ -3702,9 +3817,9 @@ function goNext(){
  if(position<years.length)setUpQuestion();
  else endSet();
 }
-function endSet(){if(phase==='complete')return;if(roundMode==='shadow'&&shadowTasks.some(item=>item.status!=='done')){el('activityTitle').textContent='Checking answers';el('activityText').textContent='Finishing the task queue…';refreshStats();return}clearTick();clearShadowNext();cancelSpeech();phase='complete';const scored=answers.filter(x=>x&&!x.pending);const correct=scored.filter(x=>x.ok).length;playCompletionSound(correct===years.length);reviewMisses=scored.filter(x=>!x.ok).map(x=>x.target);el('activityTitle').textContent='Round complete';el('activityText').textContent=`${correct} of ${years.length} correct`;
+function endSet(){if(phase==='complete')return;if(roundMode==='shadow'&&shadowTasks.some(item=>item.status!=='done')){el('activityTitle').textContent='Checking answers';el('activityText').textContent='Finishing the task queue…';refreshStats();return}clearTick();clearShadowNext();cancelSpeech();releaseMic();phase='complete';const scored=answers.filter(x=>x&&!x.pending);const correct=scored.filter(x=>x.ok).length;playCompletionSound(correct===years.length);reviewMisses=scored.filter(x=>!x.ok).map(x=>x.target);el('activityTitle').textContent='Round complete';el('activityText').textContent=`${correct} of ${years.length} correct`;
  el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);el('feedback').textContent='';refreshStats();}
-el('start').addEventListener('click',()=>{roundMode='dictation';startSet()});
+el('start').addEventListener('click',()=>{roundMode='dictation';releaseMic();startSet()});
 el('shadow').addEventListener('click',()=>startShadowRound());
 el('stop').addEventListener('click',stopRound);el('retry').addEventListener('click',()=>{if(reviewMisses.length)startSet(reviewMisses)});
 el('openMissed').addEventListener('click',()=>openStatsDialog(el('missDialog'),renderMissDialog));
@@ -3743,7 +3858,7 @@ fillVoices();
 el('voice').addEventListener('change',rememberVoice);
 if(speechOK)window.speechSynthesis.addEventListener('voiceschanged',fillVoices);
 refreshStats();
-function yieldToOther(){cancelSpeech();clearTick();clearShadowNext();clearShadowTasks();}
+function yieldToOther(){cancelSpeech();clearTick();clearShadowNext();clearShadowTasks();releaseMic();}
 window.addEventListener('ielts-speak',event=>{if(event.detail!=='years')yieldToOther()});
 })();
 (()=>{
