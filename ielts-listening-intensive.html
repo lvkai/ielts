@@ -1826,48 +1826,95 @@ function drawWaveLine(ctx,width,height,t0,t1){
   ctx.fillRect(x,mid-bar/2,1,bar);
  }
 }
+function drawWaveBox(box){
+ if(!wavePeaks||!box)return;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const start=Math.max(0,Number(box.dataset.start)||0);
+ const end=Math.max(start,Number(box.dataset.end)||start);
+ const duration=end-start;
+ const width=box.clientWidth;
+ box.replaceChildren();
+ if(duration<0.05||width<20)return;
+ const lines=Math.ceil(duration/WAVE_ROW);
+ for(let line=0;line<lines;line++){
+  const from=start+line*WAVE_ROW;
+  const span=Math.min(WAVE_ROW,end-from);
+  const row=document.createElement('div');
+  row.className='wave-line';
+  row.dataset.from=String(from);
+  row.dataset.span=String(span);
+  row.title='Right-click to split here';
+  row.addEventListener('contextmenu',event=>{
+   event.preventDefault();
+   const canvas=row.querySelector('canvas');
+   const rect=(canvas||row).getBoundingClientRect();
+   const ratio=rect.width?Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width)):0;
+   const article=row.closest('.sentence');
+   const at=Number(row.dataset.from)+ratio*Number(row.dataset.span);
+   const picked=article&&article.parentElement?[...article.parentElement.children].indexOf(article):-1;
+   if(picked>=0)splitAtTime(picked,at);
+  });
+  const cssW=Math.max(2,width*(span/WAVE_ROW));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(cssW*dpr));
+  canvas.height=Math.round(WAVE_HEIGHT*dpr);
+  canvas.style.width=cssW+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawWaveLine(ctx,cssW,WAVE_HEIGHT,from,from+span);
+  row.append(canvas);
+  box.append(row);
+ }
+}
 function drawWaveBoxes(){
  if(!wavePeaks)return;
- const dpr=Math.min(2,window.devicePixelRatio||1);
- document.querySelectorAll('#sentences .waves').forEach(box=>{
-  const start=Math.max(0,Number(box.dataset.start)||0);
-  const end=Math.max(start,Number(box.dataset.end)||start);
-  const duration=end-start;
-  const width=box.clientWidth;
-  box.replaceChildren();
-  if(duration<0.05||width<20)return;
-  const lines=Math.ceil(duration/WAVE_ROW);
-  for(let line=0;line<lines;line++){
-   const from=start+line*WAVE_ROW;
-   const span=Math.min(WAVE_ROW,end-from);
-   const row=document.createElement('div');
-   row.className='wave-line';
-   row.dataset.from=String(from);
-   row.dataset.span=String(span);
-   row.title='Right-click to split here';
-   row.addEventListener('contextmenu',event=>{
-    event.preventDefault();
-    const canvas=row.querySelector('canvas');
-    const rect=(canvas||row).getBoundingClientRect();
-    const ratio=rect.width?Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width)):0;
-    const article=row.closest('.sentence');
-    const at=Number(row.dataset.from)+ratio*Number(row.dataset.span);
-    const picked=article&&article.parentElement?[...article.parentElement.children].indexOf(article):-1;
-    if(picked>=0)splitAtTime(picked,at);
-   });
-   const cssW=Math.max(2,width*(span/WAVE_ROW));
-   const canvas=document.createElement('canvas');
-   canvas.width=Math.max(1,Math.round(cssW*dpr));
-   canvas.height=Math.round(WAVE_HEIGHT*dpr);
-   canvas.style.width=cssW+'px';
-   const ctx=canvas.getContext('2d');
-   ctx.setTransform(dpr,0,0,dpr,0,0);
-   drawWaveLine(ctx,cssW,WAVE_HEIGHT,from,from+span);
-   row.append(canvas);
-   box.append(row);
+ document.querySelectorAll('#sentences .waves').forEach(drawWaveBox);
+ waveBoxWidth=el('sentences').clientWidth;
+}
+function paintNavTimes(indexes){
+ const seen=new Set(indexes);
+ [el('sentenceNav'),el('playerNav')].forEach(nav=>{
+  if(!nav)return;
+  nav.querySelectorAll('.jump').forEach(button=>{
+   const index=Number(button.dataset.index);
+   if(!seen.has(index))return;
+   const sentence=sentences[index];
+   const time=button.querySelector('.nav-time');
+   if(!sentence||!time)return;
+   const length=sentenceLength(sentence);
+   time.replaceChildren();
+   time.append(document.createTextNode(clockFine(sentence.start)+' - '));
+   if(length<10){
+    const pad=document.createElement('span');
+    pad.className='time-pad';
+    pad.setAttribute('aria-hidden','true');
+    pad.textContent='0';
+    time.append(pad);
+   }
+   time.append(document.createTextNode(length.toFixed(1)+'s'));
+  });
+ });
+}
+function refreshReviewTiming(indexes){
+ const host=el('sentences');
+ if(!host)return;
+ const seen=new Set();
+ indexes.forEach(index=>{
+  if(!Number.isInteger(index)||index<0||index>=sentences.length||seen.has(index))return;
+  seen.add(index);
+  const row=host.children[index];
+  const sentence=sentences[index];
+  if(!row||!sentence)return;
+  const title=row.querySelector(':scope > .meta > b');
+  if(title)title.textContent=sentenceHeading(index,sentence);
+  const waves=row.querySelector(':scope > .waves');
+  if(waves){
+   waves.dataset.start=String(sentence.start||0);
+   waves.dataset.end=String(sentence.end||0);
+   drawWaveBox(waves);
   }
  });
- waveBoxWidth=el('sentences').clientWidth;
+ paintNavTimes([...seen]);
 }
 async function paintWaves(){
  if(el('stageReview').hidden)return;
@@ -2111,21 +2158,21 @@ function nudgeBoundary(index,edge,delta){
  if(!sentence)return;
  const minSpan=0.3;
  const limit=Number.isFinite(el('track').duration)?el('track').duration:sentence.end+5;
+ const touched=[index];
  if(edge==='start'){
   const prev=sentences[index-1];
   const floor=prev?prev.start+minSpan:0;
   const at=roundTime(Math.min(sentence.end-minSpan, Math.max(floor, sentence.start+delta)));
   sentence.start=at;
-  if(prev)prev.end=at;
+  if(prev){prev.end=at;touched.push(index-1)}
  }else{
   const next=sentences[index+1];
   const ceiling=next?next.end-minSpan:limit;
   const at=roundTime(Math.min(ceiling, Math.max(sentence.start+minSpan, sentence.end+delta)));
   sentence.end=at;
-  if(next)next.start=at;
+  if(next){next.start=at;touched.push(index+1)}
  }
- renderReview();
- renderSentenceNav();
+ refreshReviewTiming(touched);
  remember();
 }
 function playbackBounds(sentence){
