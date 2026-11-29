@@ -48,7 +48,11 @@ h1{margin:0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.1
 .review-head h2{margin:0;font-size:18px;letter-spacing:-.02em}
 .took{margin:6px 0 0;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .count{color:var(--muted);font-size:13px}
-.list{display:flex;flex-direction:column;gap:12px;height:1000px;margin-top:16px;overflow-y:auto;padding-right:6px}
+.list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.back-top{position:fixed;right:max(14px,calc((100vw - 1080px)/2 - 58px));bottom:28px;z-index:35;width:46px;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:#455874;box-shadow:0 8px 24px rgba(24,35,57,.12);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-size:10px;font-weight:750;letter-spacing:.02em;line-height:1.1}
+.back-top svg{width:16px;height:16px;display:block}
+.back-top:hover{background:#f6f8fc;color:var(--blue);border-color:#c5d4ff}
+@media(max-width:1200px){.back-top{right:14px}}
 .sentence{border:1px solid var(--line);border-radius:14px;padding:12px}.sentence.current{border-color:#b9cbff;box-shadow:0 0 0 3px #315eea18}
 .sentence.prompt,.sentence.blank{background:#f7f8fb}
 .meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.meta-actions{display:grid;grid-template-columns:72px 112px 1px 36px 112px;align-items:center;column-gap:8px;margin-left:auto}.meta-sep{width:1px;height:18px;background:#d8e1f0;justify-self:center}.play,.meta-actions .flag,.meta-actions button.who{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;box-sizing:border-box;width:100%}.play{border:1px solid #d8e1f0;background:#fff;color:var(--blue);border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:750}.play.playing{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -99,6 +103,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
 </style>
 </head>
 <body>
+<button type="button" id="backTop" class="back-top" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="m6 11 6-6 6 6"/></svg>Top</button>
 <div class="wrap">
  <nav class="pager" aria-label="Pages">
   <a href="index.html">← Home</a>
@@ -3327,6 +3332,10 @@ el('sentences').addEventListener('focusin',event=>{
 });
 window.addEventListener('resize',()=>{if(phase==='review')fitAreas()});
 window.addEventListener('pagehide',()=>{if(phase==='practice')storeDraft();writePlace(cursor);flushRecording()});
+el('backTop').addEventListener('click',()=>{
+ try{window.scrollTo({top:0,behavior:'smooth'})}
+ catch(_){window.scrollTo(0,0)}
+});
 if(!history.state)history.replaceState({stage:'upload'},'',location.pathname+location.search);
 syncPager();
 const opening=readOpen();
