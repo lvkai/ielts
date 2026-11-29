@@ -252,14 +252,14 @@
 .timer-controls .actions{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;margin:0}
 .timer-cluster{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
 .timer-controls .timer{flex:0 0 auto;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1;text-align:center;white-space:nowrap}
-.mic-meter{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:22px;min-height:42px;color:#7b8a9c}
+.mic-meter{position:relative;flex:0 0 auto;width:26px;height:28px;color:#7b8a9c}
 .mic-meter.live{color:#234b81}
 .mic-meter.recording{color:#9d343b}
-.mic-level{width:8px;height:18px;border-radius:999px;background:#e7eef6;overflow:hidden;display:flex;align-items:flex-end}
+.mic-level{position:absolute;left:50%;top:2px;z-index:0;width:8px;height:13px;margin-left:-4px;border-radius:999px;background:#e8eef5;overflow:hidden;display:flex;align-items:flex-end;pointer-events:none}
 .mic-level>i{display:block;width:100%;height:0%;border-radius:999px;background:#7aa0c8;transition:height .05s linear}
 .mic-meter.live .mic-level>i{background:#3d78b8}
 .mic-meter.recording .mic-level>i{background:#c24b54}
-.mic-glyph{width:18px;height:18px;display:block}
+.mic-glyph{position:absolute;inset:0;z-index:1;width:26px;height:28px;display:block}
 #recordTimer[hidden],#micMeter[hidden],#prepCountdown[hidden]{display:none!important}
 .part2-tools{align-items:center;gap:11px}
 .prep-countdown{color:#234b81;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -313,7 +313,7 @@ body:not(.part-mode-1) .topic-inline #topic{field-sizing:fixed;flex:0 1 340px;wi
   <div class="timer-cluster">
    <div id="micMeter" class="mic-meter" aria-label="Microphone level" hidden>
     <div class="mic-level" aria-hidden="true"><i id="micLevel"></i></div>
-    <svg class="mic-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
+    <svg class="mic-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
    </div>
    <div id="recordTimer" class="timer" aria-label="Recording time" hidden><span id="time">0.0s</span><small hidden>s</small><span id="timerLimit" class="timer-limit" hidden></span></div>
   </div>
