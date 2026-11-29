@@ -286,7 +286,7 @@ const INSTRUCTION_CUES=[
 const DIALOGUE_CUES=/\b(hello|hi|good morning|good afternoon|good evening|excuse me|can i help|could i|i'd like|i would like|my name is|how are you|thank you|thanks|sorry|pardon|yes please|of course|certainly|i am|i'm|i have|i've|we are|we're)\b/;
 const CONTRACTIONS={"i'm":"i am","you're":"you are","we're":"we are","they're":"they are","he's":"he is","she's":"she is","it's":"it is","that's":"that is","there's":"there is","what's":"what is","who's":"who is","let's":"let us","don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","won't":"will not","isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not","haven't":"have not","hasn't":"has not","hadn't":"had not","wouldn't":"would not","shouldn't":"should not","couldn't":"could not","mustn't":"must not","i've":"i have","you've":"you have","we've":"we have","they've":"they have","i'll":"i will","you'll":"you will","he'll":"he will","she'll":"she will","we'll":"we will","they'll":"they will","i'd":"i would","you'd":"you would","he'd":"he would","she'd":"she would","we'd":"we would","they'd":"they would"};
 const CONTRACTION_RE=new RegExp('\\b('+Object.keys(CONTRACTIONS).sort((a,b)=>b.length-a.length).join('|')+')\\b','g');
-const SPELL={colour:'color',colours:'colors',favourite:'favorite',favourites:'favorites',honour:'honor',labour:'labor',centre:'center',theatre:'theater',metre:'meter',kilometre:'kilometer',practise:'practice',travelled:'traveled',travelling:'traveling',cancelled:'canceled',cancelling:'canceling',grey:'gray',defence:'defense',licence:'license',cheque:'check'};
+const SPELL={colour:'color',colours:'colors',favourite:'favorite',favourites:'favorites',favour:'favor',honour:'honor',honours:'honors',labour:'labor',neighbour:'neighbor',neighbours:'neighbors',behaviour:'behavior',centre:'center',centres:'centers',theatre:'theater',theatres:'theaters',metre:'meter',metres:'meters',kilometre:'kilometer',kilometres:'kilometers',practise:'practice',travelled:'traveled',travelling:'traveling',cancelled:'canceled',cancelling:'canceling',grey:'gray',defence:'defense',licence:'license',offence:'offense',cheque:'check',cheques:'checks',organise:'organize',organised:'organized',organising:'organizing',organisation:'organization',organisations:'organizations',realise:'realize',realised:'realized',realising:'realizing',recognise:'recognize',recognised:'recognized',recognising:'recognizing',apologise:'apologize',apologised:'apologized',apologising:'apologizing',analyse:'analyze',analysed:'analyzed',analysing:'analyzing',catalogue:'catalog',catalogues:'catalogs',programme:'program',programmes:'programs',aluminium:'aluminum',jewellery:'jewelry',skilful:'skillful',fulfil:'fulfill',ageing:'aging'};
 const NUMBER={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
 const FILLERS=new Set(['um','uh','er','ah','hmm','mm']);
 const ABBR=/^(Mr|Mrs|Ms|Miss|Dr|Prof|St|No)\.$/i;
@@ -604,10 +604,30 @@ function normalizeWords(text){
  source=source.replace(/[—–-]/g,' ').replace(/'/g,'').replace(/[^a-z0-9\s]/g,' ');
  return foldNumbers(source.split(/\s+/).filter(word=>word&&!FILLERS.has(word)));
 }
+function wordsAlign(got,want){
+ let i=0,j=0;
+ while(i<got.length&&j<want.length){
+  if(got[i]===want[j]){i++;j++;continue}
+  let merged='',k=i,hit=false;
+  while(k<got.length&&merged.length<want[j].length){
+   merged+=got[k++];
+   if(merged===want[j]){i=k;j++;hit=true;break}
+  }
+  if(hit)continue;
+  merged='';k=j;hit=false;
+  while(k<want.length&&merged.length<got[i].length){
+   merged+=want[k++];
+   if(merged===got[i]){j=k;i++;hit=true;break}
+  }
+  if(hit)continue;
+  return false;
+ }
+ return i===got.length&&j===want.length;
+}
 function answersMatch(typed,target){
  const want=normalizeWords(target);
  const got=normalizeWords(typed);
- return want.length>0&&want.length===got.length&&want.every((word,index)=>word===got[index]);
+ return want.length>0&&wordsAlign(got,want);
 }
 function answerHint(typed,target){
  const want=normalizeWords(target);
@@ -2547,15 +2567,25 @@ function watchPlayer(token){
  };
  step();
 }
+function nextPlayerIndex(from,dir){
+ if(!sentences.length)return from;
+ const step=dir<0?-1:1;
+ let i=from;
+ for(let n=0;n<sentences.length;n++){
+  i=(i+step+sentences.length)%sentences.length;
+  if(!sentences[i].blank)return i;
+ }
+ return from;
+}
 function advancePlayer(token){
  if(token!==loopToken||phase!=='player'||!playerRun)return;
  el('track').pause();
  const sentence=sentences[cursor];
- const again=!!sentence&&!sentence.prompt&&playerPass<playerRepeatCount();
+ const again=!!sentence&&!sentence.prompt&&!sentence.blank&&playerPass<playerRepeatCount();
  const go=()=>{
   if(token!==loopToken||phase!=='player'||!playerRun)return;
   if(again)playPlayerLine(cursor,undefined,playerPass+1);
-  else playPlayerLine(cursor<sentences.length-1?cursor+1:0);
+  else playPlayerLine(nextPlayerIndex(cursor,1));
  };
  const wait=playerGapSeconds();
  if(wait<=0){go();return}
@@ -2568,10 +2598,18 @@ function playPlayerLine(index,startAt,pass){
  const token=++loopToken;
  clearTimeout(loopTimer);
  clearPlayerGap();
+ let at=clampIndex(index);
+ if(sentences[at]&&sentences[at].blank){
+  at=nextPlayerIndex(at,1);
+  if(sentences[at]&&sentences[at].blank){playerRun=false;cursor=at;renderPlayer();return}
+  pass=1;
+  startAt=undefined;
+ }
  playerPass=Number.isInteger(pass)&&pass>0?pass:1;
- cursor=clampIndex(index);
+ cursor=at;
  writePlace(cursor);
  const sentence=sentences[cursor];
+ if(!sentence||sentence.blank){playerRun=false;renderPlayer();return}
  const bounds=playbackBounds(sentence);
  const first=Number.isFinite(startAt)?Math.min(bounds.to-0.08,Math.max(bounds.from,startAt)):bounds.from;
  playerRun=true;
@@ -2608,8 +2646,8 @@ function togglePlayer(){
 }
 function stepPlayer(delta){
  if(phase!=='player'||!sentences.length)return;
- const next=cursor+delta;
- if(next<0||next>=sentences.length)return;
+ const next=nextPlayerIndex(cursor,delta);
+ if(next===cursor)return;
  playPlayerLine(next);
 }
 function beginPlayer(index){
