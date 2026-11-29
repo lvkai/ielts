@@ -250,8 +250,17 @@
 /* v6: live recording clock stays at the right of the action buttons. */
 .timer-controls{display:flex;align-items:center;width:100%;gap:9px}
 .timer-controls .actions{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;margin:0}
-.timer-controls .timer{flex:1 1 auto;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1;text-align:center;white-space:nowrap}
-#recordTimer[hidden],#prepCountdown[hidden]{display:none!important}
+.timer-cluster{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.timer-controls .timer{flex:0 0 auto;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1;text-align:center;white-space:nowrap}
+.mic-meter{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:22px;min-height:42px;color:#7b8a9c}
+.mic-meter.live{color:#234b81}
+.mic-meter.recording{color:#9d343b}
+.mic-level{width:8px;height:18px;border-radius:999px;background:#e7eef6;overflow:hidden;display:flex;align-items:flex-end}
+.mic-level>i{display:block;width:100%;height:0%;border-radius:999px;background:#7aa0c8;transition:height .05s linear}
+.mic-meter.live .mic-level>i{background:#3d78b8}
+.mic-meter.recording .mic-level>i{background:#c24b54}
+.mic-glyph{width:18px;height:18px;display:block}
+#recordTimer[hidden],#micMeter[hidden],#prepCountdown[hidden]{display:none!important}
 .part2-tools{align-items:center;gap:11px}
 .prep-countdown{color:#234b81;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:480px){
@@ -301,7 +310,13 @@ body:not(.part-mode-1) .topic-inline #topic{field-sizing:fixed;flex:0 1 340px;wi
 </section>
 <section class="question-block"><div class="qhead"><div class="tag" id="currentTopic">PART 2 · LONG TURN</div><div class="count" id="qCount">01 / 05</div></div><div class="progress"><div id="progressFill"></div></div><h2 id="question"></h2><div id="cueCard" class="cue-card" hidden><div class="cue-intro">You should say:</div><ul id="cuePoints"></ul></div></section>
 <div class="timer-controls"><div class="actions"><button type="button" id="part3Think" class="btn" title="Read the question, then 60 seconds to answer. Nothing is saved." hidden>Read</button><button type="button" id="read" class="btn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>Read &amp; Record</button><button type="button" id="stopRecord" class="btn danger">Stop recording</button><button type="button" id="next" class="btn">Next</button></div>
-  <div id="recordTimer" class="timer" aria-label="Recording time" hidden><span id="time">0.0s</span><small hidden>s</small><span id="timerLimit" class="timer-limit" hidden></span></div>
+  <div class="timer-cluster">
+   <div id="micMeter" class="mic-meter" aria-label="Microphone level" hidden>
+    <div class="mic-level" aria-hidden="true"><i id="micLevel"></i></div>
+    <svg class="mic-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
+   </div>
+   <div id="recordTimer" class="timer" aria-label="Recording time" hidden><span id="time">0.0s</span><small hidden>s</small><span id="timerLimit" class="timer-limit" hidden></span></div>
+  </div>
 </div>
 <div class="part2-tools"><button type="button" id="prep" class="btn" title="Standalone 60-second preparation timer, without recording">Prepare 60s</button><span id="prepCountdown" class="prep-countdown" aria-label="Time remaining" hidden>1m 00.0s</span></div>
 <div class="timer-caption" aria-hidden="true"><div id="state" class="status"><span class="dot"></span><span id="stateText">Ready</span></div><div id="timeHelp"></div></div>
@@ -537,7 +552,7 @@ self.onmessage=(event)=>{
 'use strict';
 const questions = window.IELTS_PART23;
 const $=id=>document.getElementById(id);
-const els={bankBasic:$('bankBasic'),bankExtended:$('bankExtended'),topic:$('topic'),nextTopic:$('nextTopic'),randomTopic:$('randomTopic'),beginPart1:$('beginPart1'),beginPart2:$('beginPart2'),beginPart3:$('beginPart3'),queueRows:$('queueRows'),queueCount:$('queueCount'),prep:$('prep'),part3Think:$('part3Think'),cueCard:$('cueCard'),cuePoints:$('cuePoints'),rate:$('rate'),voice:$('voice'),voiceInfo:$('voiceInfo'),currentTopic:$('currentTopic'),qCount:$('qCount'),progress:$('progressFill'),question:$('question'),time:$('time'),recordTimer:$('recordTimer'),prepCountdown:$('prepCountdown'),state:$('state'),stateText:$('stateText'),timeHelp:$('timeHelp'),read:$('read'),stop:$('stopRecord'),next:$('next'),micMessage:$('micMessage'),playback:$('playback'),audioEmpty:$('audioEmpty'),playbackNote:$('playbackNote'),history:$('history'),practiceCoverage:$('practiceCoverage'),questionCoverage:$('questionCoverage'),topicCoverageDialog:$('topicCoverageDialog'),topicCoverageBody:$('topicCoverageBody'),closeTopicCoverage:$('closeTopicCoverage'),practiceHistoryLink:$('practiceHistoryLink'),exportPractice:$('exportPractice'),importPractice:$('importPractice'),importPracticeFile:$('importPracticeFile'),practiceHistoryDialog:$('practiceHistoryDialog'),practiceHistoryBody:$('practiceHistoryBody'),closePracticeHistory:$('closePracticeHistory'),topicRecorded:$('topicRecorded'),topicTotal:$('topicTotal'),topicAverage:$('topicAverage'),allRecorded:$('allRecorded'),allTotal:$('allTotal'),allAverage:$('allAverage'),lifetimeCount:$('lifetimeCount'),lifetimeTotal:$('lifetimeTotal'),storageStatus:$('storageStatus'),asrModel:$('asrModel'),transcribeCurrent:$('transcribeCurrent'),grammarModel:$('grammarModel'),checkGrammar:$('checkGrammar'),autoLoad:$('autoLoad'),asrStatus:$('asrStatus'),asrTranscript:$('asrTranscript'),transcriptTiming:$('transcriptTiming'),transcriptCombined:$('transcriptCombined'),transcriptQuestion:$('transcriptQuestion'),transcriptTitle:$('transcriptTitle'),transcriptCue:$('transcriptCue'),gpuAdapter:$('gpuAdapter'),gpuDetails:$('gpuDetails'),grammarStatus:$('grammarStatus'),retryGrammar:$('retryGrammar'),inlineGrammar:$('inlineGrammar'),toggleTranscript:$('toggleTranscript'),copyTranscript:$('copyTranscript'),rejectedGrammar:$('rejectedGrammar'),rejectedGrammarSummary:$('rejectedGrammarSummary'),rejectedGrammarList:$('rejectedGrammarList')};
+const els={bankBasic:$('bankBasic'),bankExtended:$('bankExtended'),topic:$('topic'),nextTopic:$('nextTopic'),randomTopic:$('randomTopic'),beginPart1:$('beginPart1'),beginPart2:$('beginPart2'),beginPart3:$('beginPart3'),queueRows:$('queueRows'),queueCount:$('queueCount'),prep:$('prep'),part3Think:$('part3Think'),cueCard:$('cueCard'),cuePoints:$('cuePoints'),rate:$('rate'),voice:$('voice'),voiceInfo:$('voiceInfo'),currentTopic:$('currentTopic'),qCount:$('qCount'),progress:$('progressFill'),question:$('question'),time:$('time'),recordTimer:$('recordTimer'),micMeter:$('micMeter'),micLevel:$('micLevel'),prepCountdown:$('prepCountdown'),state:$('state'),stateText:$('stateText'),timeHelp:$('timeHelp'),read:$('read'),stop:$('stopRecord'),next:$('next'),micMessage:$('micMessage'),playback:$('playback'),audioEmpty:$('audioEmpty'),playbackNote:$('playbackNote'),history:$('history'),practiceCoverage:$('practiceCoverage'),questionCoverage:$('questionCoverage'),topicCoverageDialog:$('topicCoverageDialog'),topicCoverageBody:$('topicCoverageBody'),closeTopicCoverage:$('closeTopicCoverage'),practiceHistoryLink:$('practiceHistoryLink'),exportPractice:$('exportPractice'),importPractice:$('importPractice'),importPracticeFile:$('importPracticeFile'),practiceHistoryDialog:$('practiceHistoryDialog'),practiceHistoryBody:$('practiceHistoryBody'),closePracticeHistory:$('closePracticeHistory'),topicRecorded:$('topicRecorded'),topicTotal:$('topicTotal'),topicAverage:$('topicAverage'),allRecorded:$('allRecorded'),allTotal:$('allTotal'),allAverage:$('allAverage'),lifetimeCount:$('lifetimeCount'),lifetimeTotal:$('lifetimeTotal'),storageStatus:$('storageStatus'),asrModel:$('asrModel'),transcribeCurrent:$('transcribeCurrent'),grammarModel:$('grammarModel'),checkGrammar:$('checkGrammar'),autoLoad:$('autoLoad'),asrStatus:$('asrStatus'),asrTranscript:$('asrTranscript'),transcriptTiming:$('transcriptTiming'),transcriptCombined:$('transcriptCombined'),transcriptQuestion:$('transcriptQuestion'),transcriptTitle:$('transcriptTitle'),transcriptCue:$('transcriptCue'),gpuAdapter:$('gpuAdapter'),gpuDetails:$('gpuDetails'),grammarStatus:$('grammarStatus'),retryGrammar:$('retryGrammar'),inlineGrammar:$('inlineGrammar'),toggleTranscript:$('toggleTranscript'),copyTranscript:$('copyTranscript'),rejectedGrammar:$('rejectedGrammar'),rejectedGrammarSummary:$('rejectedGrammarSummary'),rejectedGrammarList:$('rejectedGrammarList')};
 const items=new Map();
 let idx=0,mediaRecorder=null,stream=null,tick=null,clockStart=0,currentCaptureSeconds=0,activeKey=null,recording=false,pending=false,saving=false,storageLoading=true,reader=null,readToken=0,showAnswerClock=false;
 
@@ -2444,6 +2459,8 @@ function syncControls(){
  els.read.style.display=recording?'none':'';
  syncPartChrome();
  els.recordTimer.hidden=prepActive||thinkActive;
+ if(els.micMeter)els.micMeter.hidden=prepActive||thinkActive;
+ if(!recording)resetMicLevel();
  els.prepCountdown.hidden=!(prepActive||thinkActive);
  const runningPart1=testActive&&testPart===1,runningPart2=testActive&&testPart===2,runningPart3=testActive&&testPart===3;
  const bankLocked=busy||testActive||prepActive||thinkActive;
@@ -2589,11 +2606,24 @@ async function readQuestion(){
  speakQuestion();
 }
 function stopTimer(){if(tick!==null){clearInterval(tick);tick=null}}
+function setMicLevel(rms){
+ if(!els.micLevel||!els.micMeter)return;
+ const level=Math.min(1,Math.max(0,Math.pow(Math.max(0,Number(rms)||0)/0.045,0.72)));
+ els.micLevel.style.height=(level*100).toFixed(1)+'%';
+ els.micMeter.classList.toggle('live',level>=0.14);
+ els.micMeter.classList.toggle('recording',!!recording);
+}
+function resetMicLevel(){
+ if(!els.micLevel||!els.micMeter)return;
+ els.micLevel.style.height='0%';
+ els.micMeter.classList.remove('live','recording');
+}
 function stopSilenceMonitor(){
  if(monitorSource){try{monitorSource.disconnect()}catch(_){}monitorSource=null}
  if(monitorAnalyser){try{monitorAnalyser.disconnect()}catch(_){}monitorAnalyser=null}
  monitorSamples=null;
  if(monitorContext){const ctx=monitorContext;monitorContext=null;try{void ctx.close()}catch(_){}}
+ resetMicLevel();
 }
 async function startSilenceMonitor(mic){
  stopSilenceMonitor();
@@ -2618,7 +2648,8 @@ function checkSilence(elapsed, timestamp){
  let power=0;
  for(let i=0;i<monitorSamples.length;i++)power+=monitorSamples[i]*monitorSamples[i];
  const rms=Math.sqrt(power/monitorSamples.length);
- if(!Number.isFinite(rms))return false;
+ if(!Number.isFinite(rms)){resetMicLevel();return false}
+ setMicLevel(rms);
  noiseSamples.push(rms);
  if(noiseSamples.length>NOISE_WINDOW_SAMPLES)noiseSamples.shift();
  const sorted=noiseSamples.slice().sort((a,b)=>a-b);
@@ -2735,6 +2766,7 @@ async function startRecording(preparedMic=null){
   ? 'Part 2 · up to 120 seconds; 3s silence after 90s ends recording.'
   : (testActive?'Part 3 · next question after 3s continuous silence (after 30s) or at 60s.':'Part 3 · 3s continuous silence after 30s ends recording, without changing question.');
  setMessage('');syncControls();
+ if(els.micMeter){els.micMeter.hidden=false;els.micMeter.classList.add('recording')}
  void startSilenceMonitor(mic);
  const maxSeconds=answerSeconds();setTime(0);
  tick=setInterval(()=>{
