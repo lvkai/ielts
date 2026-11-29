@@ -197,16 +197,16 @@ header{display:flex;align-items:end;justify-content:flex-start;gap:16px 28px;mar
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
     </button>
     <h2 class="activity-title" id="y-activityTitle">Ready to begin?</h2>
-    <p class="activity-text" id="y-activityText" role="status">Start a round of 10 years.</p>
+    <p class="activity-text" id="y-activityText" role="status">Type the year you hear, or repeat it aloud.</p>
     <div class="timer-wrap"><span id="y-timer" class="timer-value">--</span><span class="timer-label">s</span></div>
     <div id="y-timerTrack" class="timer-progress"><div id="y-timerFill"></div></div>
    </div>
-   <div class="input-area">
+   <div class="input-area" id="y-inputArea">
     <label class="answer-label" for="y-answer">Your year</label>
     <div class="answer-row"><input id="y-answer" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" disabled><button id="y-submit" class="primary" type="button" disabled>Submit</button></div>
     <div class="below"><span id="y-feedback" class="feedback" aria-live="polite"></span></div>
    </div>
-   <div class="actions" id="y-actions"><button id="y-start" class="primary" type="button">Start round</button><button id="y-stop" class="secondary stop hide" type="button">Stop</button><button id="y-retry" class="secondary hide" type="button">Retry mistakes</button></div>
+   <div class="actions" id="y-actions"><button id="y-start" class="primary" type="button">Start Dictation</button><button id="y-shadow" class="primary" type="button">Start Shadowing</button><button id="y-stop" class="secondary stop hide" type="button">Stop</button><button id="y-retry" class="secondary hide" type="button">Retry mistakes</button></div>
   </section>
   <aside class="panel results" aria-label="Question results">
    <div class="result-top"><div><h2>Results</h2><div class="history-links"><button type="button" id="y-openMissed" class="text-link">Missed</button><button type="button" id="y-openSlow" class="text-link">Slowest</button></div></div><div class="result-metrics"><span class="score">Correct <b id="y-score">0</b> / <b id="y-completed">0</b></span><span class="score">Average time <b id="y-avgTime">—</b></span></div></div>
@@ -3046,6 +3046,55 @@ function yearPhrase(year){
  if(lo<10)return english(hi)+' oh '+english(lo);
  return english(hi)+' '+english(lo);
 }
+const yearWords={zero:0,oh:0,o:0,nought:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function yearInRange(n){return n>=yearStart&&n<=yearEnd}
+function parseYearPhrase(text){
+ const cleaned=String(text||'').toLowerCase().replace(/-/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ if(!cleaned)return null;
+ const digits=[...cleaned.matchAll(/\b(\d{4})\b/g)].map(match=>Number(match[1])).filter(yearInRange);
+ if(digits.length)return digits[digits.length-1];
+ const values=[];
+ for(const token of cleaned.split(' ')){
+  if(token==='and'||token==='a'||token==='the')continue;
+  if(token==='thousand'){
+   const base=values.length?values.pop():1;
+   if(typeof base!=='number'||base<1||base>9)return null;
+   values.push(base*1000);
+   continue;
+  }
+  if(token==='hundred'){
+   const base=values.length?values.pop():1;
+   if(typeof base!=='number'||base<1||base>99)return null;
+   values.push(base*100);
+   continue;
+  }
+  if(!(token in yearWords))continue;
+  values.push(yearWords[token]);
+ }
+ if(!values.length)return null;
+ if(values.some(value=>value>=1000)){
+  const sum=values.reduce((total,value)=>total+value,0);
+  return yearInRange(sum)?sum:null;
+ }
+ if(values.length===1)return yearInRange(values[0])?values[0]:null;
+ const head=values[0];
+ const rest=values.slice(1).reduce((total,value)=>total+value,0);
+ if(head>=13&&head<=99&&rest>=0&&rest<=99&&(head<20||rest>=10||values.length>2)){
+  const year=head*100+rest;
+  return yearInRange(year)?year:null;
+ }
+ return null;
+}
+function heardYear(list,target){
+ let fallback=null;
+ for(const text of list){
+  const year=parseYearPhrase(text);
+  if(year==null)continue;
+  if(year===target)return year;
+  if(fallback==null)fallback=year;
+ }
+ return fallback;
+}
 function yearClips(year){
  const hi=Math.floor(year/100),lo=year%100;
  if(hi<1||hi>99||lo<10)return null;
@@ -3113,7 +3162,7 @@ function playCompletionSound(perfect){
  if(completionAudio.state==='running')play();
  else completionAudio.resume().then(()=>{if(completionAudio.state==='running'&&phase==='complete'&&answers.every(x=>x.ok)===perfect)play()}).catch(()=>{});
 }
-let years=[],answers=[],position=0,phase='idle',speechGeneration=0,speechEndTimer=null,gapTimer=null,activeClip=null,tick=null,nextTimer=null,expiresAt=0,duration=5000,answerStartedAt=null,reviewMisses=[];
+let years=[],answers=[],position=0,phase='idle',roundMode='dictation',speechGeneration=0,speechEndTimer=null,gapTimer=null,activeClip=null,tick=null,nextTimer=null,shadowNextTimer=null,recognizer=null,expiresAt=0,duration=5000,answerStartedAt=null,reviewMisses=[];
 const STATS_KEY='ielts-year-dictation-stats';
 function loadStats(){try{const raw=JSON.parse(localStorage.getItem(STATS_KEY)||'{}');return raw&&typeof raw==='object'?raw:{}}catch(_){return{}}}
 let yearStats=loadStats();
@@ -3182,10 +3231,11 @@ function cancelSpeech(){
  clip.onended=null;clip.onerror=null;clip.pause();
  try{clip.currentTime=0}catch(_){}
  activeClip=null;
+ stopListen();
  el('play').classList.remove('playing');
 }
 function settleSpeaking(){
- if(phase!=='speaking')return;
+ if(phase!=='speaking'||roundMode==='shadow')return;
  if(answerStartedAt===null)beginCountdown();
  phase='answering';
  el('activityText').textContent='Submit before time runs out';
@@ -3256,8 +3306,12 @@ function refreshRows(){const host=el('rows');host.replaceChildren();for(let i=0;
  const correctSpeak=result?()=>readCell(yearPhrase(result.target)):null;
  row.append(c1,withHear(c2,'Read your answer',yoursSpeak),withHear(c3,'Read the correct answer',correctSpeak),c4,c5);host.append(row);
  }}
-function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='complete'?String(years.length):String(Math.min(position+1,years.length));el('roundLabel').textContent=phase==='idle'?'Ready':phase==='complete'?'Round complete':`Question ${position+1} · ${phase==='speaking'?'Playing':phase==='answering'?'Your turn':phase==='review'?'Checked':'Next question'}`;
- el('qTotal').textContent=String(years.length||10);el('progress').style.width=(years.length?(answers.length/years.length*100):0)+'%';el('score').textContent=String(answers.filter(a=>a.ok).length);el('completed').textContent=String(answers.length);el('avgTime').textContent=answers.length?(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s':'—';refreshRows();}
+function refreshStats(){el('qIndex').textContent=phase==='idle'?'0':phase==='complete'?String(years.length):String(Math.min(position+1,years.length));el('roundLabel').textContent=phase==='idle'?'Ready':phase==='complete'?'Round complete':`Question ${position+1} · ${phase==='speaking'?'Playing':phase==='answering'?(roundMode==='shadow'?'Repeat':'Your turn'):phase==='review'?'Checked':'Next question'}`;
+ el('qTotal').textContent=String(years.length||10);el('progress').style.width=(years.length?(answers.length/years.length*100):0)+'%';el('score').textContent=String(answers.filter(a=>a.ok).length);el('completed').textContent=String(answers.length);el('avgTime').textContent=answers.length?(answers.reduce((total,item)=>total+item.elapsed,0)/answers.length).toFixed(1)+'s':'—';
+ const yoursHead=document.querySelector('#panelYears .cols span:nth-child(2)');
+ if(yoursHead)yoursHead.textContent=roundMode==='shadow'&&phase!=='idle'?'You said':'You entered';
+ syncAnswerBox();
+ refreshRows();}
 function displayTime(ms){const remain=Math.max(0,ms);el('timer').textContent=(remain/1000).toFixed(1);el('timer').classList.toggle('urgent',remain<=2000);el('timerTrack').classList.toggle('urgent',remain<=2000);el('timerFill').style.width=(duration?Math.min(100,remain/duration*100):0)+'%';}
 function showElapsed(){
  clearTick();
@@ -3267,17 +3321,20 @@ function showElapsed(){
  const cell=el('rows').querySelector('.res-row.active .time-used');
  if(cell)cell.textContent=row.elapsed.toFixed(1)+'s';
 }
-function beginCountdown(){if(answerStartedAt!==null||(phase!=='speaking'&&phase!=='answering'))return;duration=Number(el('limit').value)*1000;answerStartedAt=performance.now();expiresAt=answerStartedAt+duration;displayTime(duration);clearTick();tick=setInterval(()=>{const remain=expiresAt-performance.now();displayTime(remain);if(remain<=0)finish('timeout')},40);}
+function beginCountdown(){if(answerStartedAt!==null||(phase!=='speaking'&&phase!=='answering'))return;duration=Number(el('limit').value)*1000;answerStartedAt=performance.now();expiresAt=answerStartedAt+duration;displayTime(duration);clearTick();tick=setInterval(()=>{const remain=expiresAt-performance.now();displayTime(remain);if(remain<=0){clearTick();if(roundMode==='shadow'){if(recognizer){try{recognizer.stop()}catch(_){}}}else finish('timeout')}},40);}
 function afterSpeech(token){
  if(token!==speechGeneration)return false;
  if(speechEndTimer!==null){clearTimeout(speechEndTimer);speechEndTimer=null}
  el('play').classList.remove('playing');
  if(phase==='speaking'){
-  if(answerStartedAt===null)beginCountdown();
   phase='answering';
-  el('activityText').textContent='Submit before time runs out';
+  if(roundMode==='shadow')startShadowAnswer();
+  else{
+   if(answerStartedAt===null)beginCountdown();
+   el('activityText').textContent='Submit before time runs out';
+  }
   refreshStats();
- }else if(phase==='answering')el('activityText').textContent='Submit before time runs out';
+ }else if(phase==='answering')el('activityText').textContent=roundMode==='shadow'?'Say the year you just heard.':'Submit before time runs out';
  return true;
 }
 function playList(ids){
@@ -3319,7 +3376,7 @@ function playList(ids){
    const started=()=>{
     if(token!==speechGeneration)return;
     el('play').classList.add('playing');
-    if(first)beginCountdown();
+    if(first&&roundMode!=='shadow')beginCountdown();
     el('activityText').textContent=phase==='answering'?'Replaying · Timer continues':'Playing…';
     armBackup();
    };
@@ -3350,8 +3407,8 @@ function speakPhrase(text,clips){
  utterance.onstart=()=>{
   if(token!==speechGeneration)return;
   el('play').classList.add('playing');
-  beginCountdown();
-  el('activityText').textContent=phase==='answering'?'Replaying · Timer continues':'Playing…';
+  if(roundMode!=='shadow')beginCountdown();
+  el('activityText').textContent=roundMode==='shadow'&&phase!=='answering'?'Listen…':phase==='answering'?'Replaying · Timer continues':'Playing…';
   const seconds=Math.max(4,(text.length*0.14)/Math.max(0.5,utterance.rate)+1.6);
   if(speechEndTimer===null)speechEndTimer=setTimeout(markFinished,seconds*1000);
  };
@@ -3359,15 +3416,143 @@ function speakPhrase(text,clips){
  utterance.onerror=()=>{if(settled||token!==speechGeneration)return;settled=true;if(clips)playList(clips);else{el('play').classList.remove('playing');el('activityText').textContent='Playback failed. Tap the speaker to retry.'}};
  setTimeout(()=>{
   if(token!==speechGeneration)return;
-  try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance)}catch(_){if(!settled){settled=true;if(clips)playList(clips)}}
+  try{window.speechSynthesis.resume()}catch(_){}
+  try{window.speechSynthesis.speak(utterance)}catch(_){if(!settled){settled=true;if(clips)playList(clips)}}
  },40);
 }
 function talk(){
  if(!years.length||!(phase==='speaking'||phase==='answering'||phase==='review'))return;
  speakPhrase(yearPhrase(years[position]));
 }
-function setUpQuestion(){phase='speaking';answerStartedAt=null;el('answer').value='';el('answer').disabled=false;el('submit').disabled=false;el('play').disabled=false;el('activityTitle').textContent='Listen and type the year';el('activityText').textContent='Preparing audio…';el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerFill').style.width='0%';el('timerTrack').classList.remove('urgent');refreshStats();el('answer').focus({preventScroll:true});talk()}
-function showRoundControls(running){el('start').classList.toggle('hide',running);el('stop').classList.toggle('hide',!running);if(running)el('retry').classList.add('hide')}
+function syncAnswerBox(){el('inputArea').classList.toggle('hide',roundMode==='shadow'&&phase!=='idle')}
+function clearShadowNext(){if(shadowNextTimer!==null){clearTimeout(shadowNextTimer);shadowNextTimer=null}}
+function stopListen(){
+ const rec=recognizer;
+ recognizer=null;
+ if(!rec)return;
+ try{rec.stop()}catch(_){}
+}
+function speechRecognizerOK(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function primeMic(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return Promise.resolve(false);
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=ok=>{if(done)return;done=true;resolve(ok)};
+  let rec;
+  try{rec=new SR()}catch(_){finish(false);return}
+  rec.lang='en-GB';
+  rec.continuous=false;
+  rec.interimResults=false;
+  rec.onstart=()=>{
+  finish(true);
+  try{rec.stop()}catch(_){}
+ };
+  rec.onend=()=>finish(true);
+  rec.onerror=event=>{
+   const blocked=event&&(event.error==='not-allowed'||event.error==='service-not-allowed'||event.error==='audio-capture');
+   if(blocked)finish(false);
+  };
+  try{rec.start()}catch(_){finish(false)}
+  setTimeout(()=>finish(false),12000);
+ });
+}
+function listenForYear(ms,token){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  let settled=false;
+  let text='';
+  const alts=[];
+  let quiet=null;
+  let watch=null;
+  const rec=new SR();
+  recognizer=rec;
+  const finish=result=>{
+   if(settled)return;
+   settled=true;
+   if(quiet){clearTimeout(quiet);quiet=null}
+   if(watch){clearTimeout(watch);watch=null}
+   if(recognizer===rec)recognizer=null;
+   resolve(token===speechGeneration?result:null);
+  };
+  rec.lang='en-GB';
+  rec.interimResults=true;
+  rec.continuous=true;
+  rec.maxAlternatives=5;
+  rec.onresult=event=>{
+   let latest='';
+   for(let i=0;i<event.results.length;i++){
+    latest+=event.results[i][0].transcript+' ';
+    if(!event.results[i].isFinal)continue;
+    for(let j=0;j<event.results[i].length;j++)alts.push(event.results[i][j].transcript);
+   }
+   text=latest.trim();
+   if(!text)return;
+   if(quiet)clearTimeout(quiet);
+   quiet=setTimeout(()=>{try{rec.stop()}catch(_){finish({text,alts})}},1000);
+  };
+  rec.onerror=event=>{
+   const blocked=event&&(event.error==='not-allowed'||event.error==='service-not-allowed'||event.error==='audio-capture');
+   if(blocked)finish(null);
+  };
+  rec.onend=()=>finish({text,alts});
+  try{rec.start()}catch(_){finish(null);return}
+  watch=setTimeout(()=>{try{rec.stop()}catch(_){finish({text,alts})}},ms);
+ });
+}
+function scoreShadow(heard){
+ if(!(phase==='answering'||phase==='speaking'))return;
+ const target=years[position];
+ const pool=heard?[heard.text,...(heard.alts||[])]:[];
+ const year=heardYear(pool,target);
+ const said=heard&&String(heard.text||'').trim();
+ el('answer').value=year!=null?String(year):'';
+ finish('submit',true);
+ if(phase!=='review'||!answers[position])return;
+ if(year==null&&said){
+  answers[position].input=said.length>48?said.slice(0,48)+'…':said;
+  refreshStats();
+ }
+ const row=answers[position];
+ const note=row.ok?'✓ Correct':(row.input&&row.input!=='—'?`Heard ${row.input} · Answer: ${row.target}`:`No speech recognized · Answer: ${row.target}`);
+ el('feedback').textContent=note;
+ el('feedback').className='feedback '+(row.ok?'ok':'no');
+ el('activityText').textContent=note;
+ clearShadowNext();
+ shadowNextTimer=setTimeout(()=>{
+  shadowNextTimer=null;
+  if(phase==='review'&&roundMode==='shadow')goNext();
+ },row.ok?900:1600);
+}
+function startShadowAnswer(){
+ const token=speechGeneration;
+ el('activityTitle').textContent='Repeat the year';
+ el('activityText').textContent='Say the year you just heard.';
+ setTimeout(()=>{
+  if(token!==speechGeneration||(phase!=='answering'&&phase!=='speaking'))return;
+  if(answerStartedAt===null)beginCountdown();
+  listenForYear(duration||Number(el('limit').value)*1000||5000,token).then(heard=>{
+   if(token!==speechGeneration)return;
+   if(phase!=='answering'&&phase!=='speaking')return;
+   scoreShadow(heard);
+  });
+ },280);
+}
+async function startShadowRound(){
+ if(!speechRecognizerOK()){el('activityText').textContent='Shadowing needs speech recognition in Microsoft Edge or Chrome.';return}
+ el('shadow').disabled=true;
+ el('start').disabled=true;
+ el('activityText').textContent='Allow the microphone to repeat the years.';
+ const ok=await primeMic();
+ el('shadow').disabled=false;
+ el('start').disabled=false;
+ if(!ok){el('activityText').textContent='Allow the microphone, then start shadowing again.';return}
+ roundMode='shadow';
+ startSet();
+}
+function setUpQuestion(){phase='speaking';answerStartedAt=null;el('answer').value='';el('answer').disabled=roundMode==='shadow';el('submit').disabled=roundMode==='shadow';el('play').disabled=false;el('activityTitle').textContent=roundMode==='shadow'?'Listen, then repeat the year':'Listen and type the year';el('activityText').textContent='Preparing audio…';el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerFill').style.width='0%';el('timerTrack').classList.remove('urgent');syncAnswerBox();refreshStats();if(roundMode!=='shadow')el('answer').focus({preventScroll:true});talk()}
+function showRoundControls(running){el('start').classList.toggle('hide',running);el('shadow').classList.toggle('hide',running);el('stop').classList.toggle('hide',!running);if(running)el('retry').classList.add('hide');syncAnswerBox()}
 function startSet(pool){
  const source=pool&&pool.length?pool:availableYears();
  if(!source.length){el('activityText').textContent='Choose a voice, then start the round.';return}
@@ -3375,9 +3560,9 @@ function startSet(pool){
  years=randomize(source).slice(0,10);answers=[];position=0;phase='idle';showRoundControls(true);
  setUpQuestion();
 }
-function stopRound(){if(phase==='idle'||phase==='complete')return;clearTick();clearNext();cancelSpeech();const answered=answers.length;el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';
- if(!answered){years=[];position=0;phase='idle';reviewMisses=[];el('activityTitle').textContent='Ready to begin?';el('activityText').textContent='Round stopped.';el('start').textContent='Start round';showRoundControls(false);el('retry').classList.add('hide');refreshStats();return}
- phase='complete';reviewMisses=answers.filter(x=>!x.ok).map(x=>x.target);const correct=answers.filter(x=>x.ok).length;el('activityTitle').textContent='Round stopped';el('activityText').textContent=`Stopped after ${answered} of ${years.length}.`;el('start').textContent='Start another round';showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);refreshStats()}
+function stopRound(){if(phase==='idle'||phase==='complete')return;clearTick();clearNext();clearShadowNext();cancelSpeech();const answered=answers.length;el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('feedback').textContent='';el('feedback').className='feedback';el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';
+ if(!answered){years=[];position=0;phase='idle';reviewMisses=[];el('activityTitle').textContent='Ready to begin?';el('activityText').textContent='Round stopped.';showRoundControls(false);el('retry').classList.add('hide');refreshStats();return}
+ phase='complete';reviewMisses=answers.filter(x=>!x.ok).map(x=>x.target);const correct=answers.filter(x=>x.ok).length;el('activityTitle').textContent='Round stopped';el('activityText').textContent=`Stopped after ${answered} of ${years.length}.`;showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);refreshStats()}
 function finish(reason,force){
  if(reason==='timeout'&&phase==='review')return;
  if(!(phase==='speaking'||phase==='answering'||phase==='review'))return;
@@ -3410,14 +3595,16 @@ function finish(reason,force){
 }
 function goNext(){
  if(phase!=='review')return;
- clearTick();clearNext();cancelSpeech();
+ clearTick();clearNext();clearShadowNext();cancelSpeech();
  position++;
  if(position<years.length)setUpQuestion();
  else endSet();
 }
-function endSet(){if(phase==='complete')return;clearTick();cancelSpeech();phase='complete';const correct=answers.filter(x=>x.ok).length;playCompletionSound(correct===years.length);reviewMisses=answers.filter(x=>!x.ok).map(x=>x.target);el('activityTitle').textContent='Round complete';el('activityText').textContent=`${correct} of ${years.length} correct`;
- el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';el('start').textContent='Start another round';showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);el('feedback').textContent='';refreshStats();}
-el('start').addEventListener('click',()=>startSet());el('stop').addEventListener('click',stopRound);el('retry').addEventListener('click',()=>{if(reviewMisses.length)startSet(reviewMisses)});
+function endSet(){if(phase==='complete')return;clearTick();clearShadowNext();cancelSpeech();phase='complete';const correct=answers.filter(x=>x.ok).length;playCompletionSound(correct===years.length);reviewMisses=answers.filter(x=>!x.ok).map(x=>x.target);el('activityTitle').textContent='Round complete';el('activityText').textContent=`${correct} of ${years.length} correct`;
+ el('answer').value='';el('answer').disabled=true;el('submit').disabled=true;el('play').disabled=true;el('timer').textContent='--';el('timer').classList.remove('urgent');el('timerTrack').classList.remove('urgent');el('timerFill').style.width='0%';showRoundControls(false);el('retry').classList.toggle('hide',!reviewMisses.length);el('feedback').textContent='';refreshStats();}
+el('start').addEventListener('click',()=>{roundMode='dictation';startSet()});
+el('shadow').addEventListener('click',()=>startShadowRound());
+el('stop').addEventListener('click',stopRound);el('retry').addEventListener('click',()=>{if(reviewMisses.length)startSet(reviewMisses)});
 el('openMissed').addEventListener('click',()=>openStatsDialog(el('missDialog'),renderMissDialog));
 el('openSlow').addEventListener('click',()=>openStatsDialog(el('slowDialog'),renderSlowDialog));
 el('closeMiss').addEventListener('click',()=>el('missDialog').close());
@@ -3454,7 +3641,7 @@ fillVoices();
 el('voice').addEventListener('change',rememberVoice);
 if(speechOK)window.speechSynthesis.addEventListener('voiceschanged',fillVoices);
 refreshStats();
-function yieldToOther(){cancelSpeech();clearTick();}
+function yieldToOther(){cancelSpeech();clearTick();clearShadowNext();}
 window.addEventListener('ielts-speak',event=>{if(event.detail!=='years')yieldToOther()});
 })();
 (()=>{
