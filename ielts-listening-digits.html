@@ -3493,17 +3493,30 @@ function speakPhrase(text,clips){
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.voice=voice;utterance.lang=voice.lang||'en-GB';utterance.rate=Number(el('speed').value)||1;utterance.volume=1;
  let settled=false;
- const markFinished=()=>{if(settled)return;settled=true;afterSpeech(token)};
+ const markFinished=()=>{
+  if(settled)return;
+  settled=true;
+  if(speechEndTimer!==null){clearTimeout(speechEndTimer);speechEndTimer=null}
+  afterSpeech(token);
+ };
+ const watchEnd=()=>{
+  if(settled||token!==speechGeneration)return;
+  let quiet=false;
+  try{quiet=!window.speechSynthesis.speaking&&!window.speechSynthesis.pending}catch(_){quiet=true}
+  if(quiet){markFinished();return}
+  speechEndTimer=setTimeout(watchEnd,40);
+ };
  utterance.onstart=()=>{
   if(token!==speechGeneration)return;
   el('play').classList.add('playing');
   if(roundMode!=='shadow')beginCountdown();
   el('activityText').textContent=roundMode==='shadow'&&phase!=='answering'?'Listen…':phase==='answering'?'Replaying · Timer continues':'Playing…';
-  const seconds=Math.max(4,(text.length*0.14)/Math.max(0.5,utterance.rate)+1.6);
-  if(speechEndTimer===null)speechEndTimer=setTimeout(markFinished,seconds*1000);
+  const estimate=Math.max(0.7,(String(text).length*0.055)/Math.max(0.5,utterance.rate)+0.35);
+  if(speechEndTimer!==null){clearTimeout(speechEndTimer);speechEndTimer=null}
+  speechEndTimer=setTimeout(watchEnd,estimate*1000);
  };
  utterance.onend=markFinished;
- utterance.onerror=()=>{if(settled||token!==speechGeneration)return;settled=true;if(clips)playList(clips);else{el('play').classList.remove('playing');el('activityText').textContent='Playback failed. Tap the speaker to retry.'}};
+ utterance.onerror=()=>{if(settled||token!==speechGeneration)return;settled=true;if(speechEndTimer!==null){clearTimeout(speechEndTimer);speechEndTimer=null}if(clips)playList(clips);else{el('play').classList.remove('playing');el('activityText').textContent='Playback failed. Tap the speaker to retry.'}};
  setTimeout(()=>{
   if(token!==speechGeneration)return;
   try{window.speechSynthesis.resume()}catch(_){}
@@ -3733,15 +3746,19 @@ function startShadowAnswer(){
  const listenToken=++listenGeneration;
  const task={id:listenToken,listenToken,index,target,status:'listening',live:'',heard:'',input:'',year:null,ok:null};
  upsertShadowTask(task);
- setTimeout(async()=>{
+ if(answerStartedAt===null)beginCountdown();
+ const ms=duration||Number(el('limit').value)*1000||5000;
+ if(micStream&&micStream.getTracks().some(track=>track.readyState==='live'))startRecording(micStream);
+ (async()=>{
   if(listenToken!==listenGeneration||position!==index||(phase!=='answering'&&phase!=='speaking'))return;
-  if(answerStartedAt===null)beginCountdown();
-  const ms=duration||Number(el('limit').value)*1000||5000;
   try{
-   const stream=await ensureMic();
-   if(listenToken!==listenGeneration)return;
-   startRecording(stream);
+   if(!(mediaRecorder&&mediaRecorder.state!=='inactive')){
+    const stream=await ensureMic();
+    if(listenToken!==listenGeneration)return;
+    startRecording(stream);
+   }
   }catch(_){}
+  if(listenToken!==listenGeneration||task.status!=='listening')return;
   listenForYear(ms,task,live=>{
    if(listenToken!==listenGeneration||task.status!=='listening')return;
    task.live=live;
@@ -3751,7 +3768,7 @@ function startShadowAnswer(){
    if(listenToken!==listenGeneration)return;
    sealShadowListen(task,heard);
   });
- },360);
+ })();
 }
 async function startShadowRound(){
  if(!speechRecognizerOK()){el('activityText').textContent='Shadowing needs speech recognition in Microsoft Edge or Chrome.';return}
