@@ -89,7 +89,7 @@ h1{margin:0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.1
 .practice-layout{display:flex;align-items:flex-start;gap:16px}.practice-main{flex:1;min-width:0}
 .sentence-nav{width:218px;flex:none;display:flex;flex-direction:column;gap:4px;max-height:min(70vh,640px);overflow:auto;padding-right:2px}
 .jump{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;border-radius:10px;min-height:34px;padding:0 6px;color:var(--text);font-size:13px;font-weight:750;text-align:left;white-space:nowrap}
-.jump.blank{color:var(--muted)}
+.jump.blank{color:var(--muted)}.jump.blank .kind{color:#8a96a8}.player-bit.blank{color:#8a96a8;font-size:26px;letter-spacing:.18em;font-weight:500;text-align:center}
 .jump.now{background:var(--blue-soft);color:var(--blue)}.jump .kind{width:16px;height:16px;display:flex;flex:none}.jump .kind svg{width:16px;height:16px}.jump b{flex:none;min-width:2em;text-align:right;font-variant-numeric:tabular-nums}.jump .who{flex:none;width:16px;color:var(--text);font-size:12px;font-weight:800;text-align:center;line-height:16px}.jump.now .who{color:var(--text)}.nav-time{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;font-weight:700}.nav-time .time-pad{visibility:hidden}.jump.now .nav-time{color:var(--blue)}.jump .draft-mark{width:14px;height:14px;display:flex;flex:none;color:var(--muted)}.jump.now .draft-mark{color:var(--blue)}.jump .draft-mark svg{width:14px;height:14px}.jump .flag-mark{margin-left:auto;width:14px;height:14px;display:flex;flex:none;color:var(--gold)}.jump .flag-mark svg{width:14px;height:14px}
 button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue);border-radius:999px;min-height:32px;min-width:32px;padding:0 8px;font-size:12px;font-weight:800}
 .player-controls,.practice-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0;padding-top:16px}.player-controls .icon-btn,.practice-actions .icon-btn{width:42px;min-width:42px;height:42px;min-height:42px;padding:0}.practice-actions .primary,.practice-actions .secondary{min-height:42px}#flagSentence[aria-pressed="true"]{background:#fff6df;border-color:#efd7a2;color:var(--gold)}
@@ -856,7 +856,7 @@ function createRecording(file,name,duration,tookMs){
  return queueWrite(async()=>{
   const db=await openDb();
   const tx=db.transaction(['recordings','audio'],'readwrite');
-  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:2};
+  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3};
   if(Number.isFinite(tookMs)&&tookMs>=0)record.transcribeMs=Math.round(tookMs);
   tx.objectStore('recordings').put(record);
   tx.objectStore('audio').put({id,blob:file,mimeType:file.type||'audio/mpeg'});
@@ -1171,12 +1171,13 @@ async function openRecording(id,mode){
     if(mine!==job)return;
     const carved=carveSilence(sentences,samples,16000);
     if(carved)sentences=carved;
-    silencePass=2;
+    silencePass=3;
     silenceChecked=true;
    }catch(_){}
-  }else if(silencePass<2){
-   retightenSilencePadding(sentences);
-   silencePass=2;
+  }else if(silencePass<3){
+   if(silencePass<2)retightenSilencePadding(sentences);
+   releaseSilencePadding(sentences);
+   silencePass=3;
    silenceChecked=true;
   }
   if(!sentences.length)throw new Error('That saved recording has no sentences.');
@@ -1536,11 +1537,8 @@ function carveSilence(list,samples,sampleRate){
   const cuts=[];
   let cursor=sentence.start;
   runs.forEach(span=>{
-   let edge=Math.max(sentence.start,span.start);
-   let stop=Math.min(sentence.end,span.end);
-   // Keep speech subtitles out of the quiet: give the blank a little of each margin.
-   if(edge>sentence.start+0.25)edge=Math.max(cursor,edge-0.15);
-   if(stop<sentence.end-0.25)stop=Math.min(sentence.end,stop+0.15);
+   const edge=Math.max(sentence.start,span.start);
+   const stop=Math.min(sentence.end,span.end);
    if(stop-edge<2||edge<cursor)return;
    if(edge-cursor>=0.25)cuts.push({speech:true,start:cursor,end:edge});
    cuts.push({speech:false,start:Math.max(cursor,edge),end:stop});
@@ -1591,6 +1589,27 @@ function retightenSilencePadding(list){
   if(next&&!next.blank){
    const at=roundTime(Math.min(next.end-0.3,blank.end+PAD));
    if(at>blank.end){blank.end=at;next.start=at}
+  }
+ }
+ return list;
+}
+function releaseSilencePadding(list){
+ // Give surrounding speech back the margin earlier silence passes borrowed.
+ const GIVE=0.25;
+ for(let i=0;i<list.length;i++){
+  const blank=list[i];
+  if(!blank||!blank.blank||blank.end-blank.start<2)continue;
+  const prev=list[i-1];
+  const next=list[i+1];
+  const give=Math.min(GIVE,Math.max(0,(blank.end-blank.start-1.8)/2));
+  if(give<=0)continue;
+  if(prev&&!prev.blank){
+   const at=roundTime(Math.min(blank.end-1.2,blank.start+give));
+   if(at>blank.start){prev.end=at;blank.start=at}
+  }
+  if(next&&!next.blank){
+   const at=roundTime(Math.max(blank.start+1.2,blank.end-give));
+   if(at<blank.end){blank.end=at;next.start=at}
   }
  }
  return list;
@@ -2337,7 +2356,7 @@ function sentenceIndexAt(time){
  for(let i=0;i<sentences.length;i++)if(time+0.001>=sentences[i].start)index=i;
  return index;
 }
-function kindIcon(prompt){
+function kindIcon(kind){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 24 24');
  svg.setAttribute('fill','none');
@@ -2345,10 +2364,20 @@ function kindIcon(prompt){
  svg.setAttribute('stroke-width','2');
  svg.setAttribute('stroke-linecap','round');
  svg.setAttribute('aria-hidden','true');
+ if(kind==='silence'){
+  const a=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  a.setAttribute('cx','6');a.setAttribute('cy','12');a.setAttribute('r','1.5');a.setAttribute('fill','currentColor');a.setAttribute('stroke','none');
+  const b=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  b.setAttribute('cx','12');b.setAttribute('cy','12');b.setAttribute('r','1.5');b.setAttribute('fill','currentColor');b.setAttribute('stroke','none');
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx','18');c.setAttribute('cy','12');c.setAttribute('r','1.5');c.setAttribute('fill','currentColor');c.setAttribute('stroke','none');
+  svg.append(a,b,c);
+  return svg;
+ }
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
- path.setAttribute('d',prompt?'M12 11v6M12 8h.01':'M5 7h14M5 12h14M5 17h9');
+ path.setAttribute('d',kind==='prompt'?'M12 11v6M12 8h.01':'M5 7h14M5 12h14M5 17h9');
  svg.append(path);
- if(prompt){
+ if(kind==='prompt'){
   const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
   circle.setAttribute('cx','12');
   circle.setAttribute('cy','12');
@@ -2492,14 +2521,14 @@ function buildSentenceNav(nav,onPick){
   const speaker=!sentence.blank&&!sentence.prompt?(sentence.speaker||'A'):'';
   const parts=['Sentence '+(index+1)];
   if(speaker)parts.push('speaker '+speaker);
-  parts.push(clockFine(sentence.start),length.toFixed(1)+' seconds',sentence.blank?'blank':sentence.prompt?'instruction':'dictation');
+  parts.push(clockFine(sentence.start),length.toFixed(1)+' seconds',sentence.blank?'silence':sentence.prompt?'instruction':'dictation');
   button.setAttribute('aria-label',parts.join(', '));
   if(sentence.blank)button.classList.add('blank');
   button.append(number);
   if(sentence.blank||sentence.prompt){
    const kind=document.createElement('span');
    kind.className='kind';
-   kind.append(kindIcon(true));
+   kind.append(kindIcon(sentence.blank?'silence':'prompt'));
    button.append(kind);
   }else{
    const who=document.createElement('span');
@@ -2568,7 +2597,9 @@ function moveTo(index,startAt,dir){
  el('answer').focus();
 }
 function lineLabel(sentence){
- if(!sentence||sentence.blank||!String(sentence.text||'').trim())return '·';
+ if(!sentence)return '⋯';
+ if(sentence.blank)return '⋯';
+ if(!String(sentence.text||'').trim())return '⋯';
  return sentence.text;
 }
 function paintPlayerButton(){
@@ -2601,12 +2632,12 @@ function renderPlayer(){
    roll=document.createElement('div');
    roll.className='player-roll';
    sentences.forEach((sentence,index)=>{
-    if(sentence.blank)return;
     const button=document.createElement('button');
     button.type='button';
-    button.className='player-bit';
+    button.className='player-bit'+(sentence.blank?' blank':'');
     button.dataset.index=String(index);
     button.textContent=lineLabel(sentence);
+    button.setAttribute('aria-label',sentence.blank?('Silence at '+clockFine(sentence.start)):lineLabel(sentence));
     button.addEventListener('click',()=>playPlayerLine(index));
     roll.append(button);
    });
@@ -2614,13 +2645,7 @@ function renderPlayer(){
    focus.dataset.key=key;
    roll.style.transition='none';
   }
-  let focusIndex=cursor;
-  if(sentences[focusIndex]&&sentences[focusIndex].blank){
-   let back=focusIndex-1;
-   while(back>=0&&sentences[back].blank)back--;
-   if(back>=0)focusIndex=back;
-  }
-  [...roll.children].forEach(button=>button.classList.toggle('now',Number(button.dataset.index)===focusIndex));
+  [...roll.children].forEach(button=>button.classList.toggle('now',Number(button.dataset.index)===cursor));
   const current=roll.querySelector('.player-bit.now');
   if(current){
    const y=current.offsetTop-(focus.clientHeight-current.offsetHeight)/2;
@@ -2748,15 +2773,8 @@ function togglePlayerText(){
 }
 function followPlayer(time){
  if(phase!=='player'||!sentences.length)return;
- let index=sentenceIndexAt(time);
- if(index<0)return;
- // During a long blank, keep the previous spoken line highlighted.
- if(sentences[index]&&sentences[index].blank){
-  let back=index-1;
-  while(back>=0&&sentences[back].blank)back--;
-  if(back>=0)index=back;
- }
- if(index===cursor)return;
+ const index=sentenceIndexAt(time);
+ if(index<0||index===cursor)return;
  cursor=index;
  renderPlayer();
 }
@@ -3150,7 +3168,7 @@ async function startJob(file){
   sentences=shareGaps(sentences);
   const carved=carveSilence(sentences,samples,16000);
   if(carved)sentences=carved;
-  silencePass=2;
+  silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
   setWork('Marking speakers…',100);
   assignSpeakers(sentences,samples,16000);
