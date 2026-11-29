@@ -856,7 +856,7 @@ function createRecording(file,name,duration,tookMs){
  return queueWrite(async()=>{
   const db=await openDb();
   const tx=db.transaction(['recordings','audio'],'readwrite');
-  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:1};
+  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:2};
   if(Number.isFinite(tookMs)&&tookMs>=0)record.transcribeMs=Math.round(tookMs);
   tx.objectStore('recordings').put(record);
   tx.objectStore('audio').put({id,blob:file,mimeType:file.type||'audio/mpeg'});
@@ -1171,9 +1171,13 @@ async function openRecording(id,mode){
     if(mine!==job)return;
     const carved=carveSilence(sentences,samples,16000);
     if(carved)sentences=carved;
-    silencePass=1;
+    silencePass=2;
     silenceChecked=true;
    }catch(_){}
+  }else if(silencePass<2){
+   retightenSilencePadding(sentences);
+   silencePass=2;
+   silenceChecked=true;
   }
   if(!sentences.length)throw new Error('That saved recording has no sentences.');
   el('recordName').value=record.name||'Recording';
@@ -1534,8 +1538,9 @@ function carveSilence(list,samples,sampleRate){
   runs.forEach(span=>{
    let edge=Math.max(sentence.start,span.start);
    let stop=Math.min(sentence.end,span.end);
-   if(edge>sentence.start+0.25)edge=Math.min(stop,edge+0.2);
-   if(stop<sentence.end-0.25)stop=Math.max(edge,stop-0.2);
+   // Keep speech subtitles out of the quiet: give the blank a little of each margin.
+   if(edge>sentence.start+0.25)edge=Math.max(cursor,edge-0.15);
+   if(stop<sentence.end-0.25)stop=Math.min(sentence.end,stop+0.15);
    if(stop-edge<2||edge<cursor)return;
    if(edge-cursor>=0.25)cuts.push({speech:true,start:cursor,end:edge});
    cuts.push({speech:false,start:Math.max(cursor,edge),end:stop});
@@ -1571,6 +1576,24 @@ function carveSilence(list,samples,sampleRate){
   merged.push(sentence);
  });
  return merged;
+}
+function retightenSilencePadding(list){
+ const PAD=0.2;
+ for(let i=0;i<list.length;i++){
+  const blank=list[i];
+  if(!blank||!blank.blank||blank.end-blank.start<1.5)continue;
+  const prev=list[i-1];
+  const next=list[i+1];
+  if(prev&&!prev.blank){
+   const at=roundTime(Math.max(prev.start+0.3,blank.start-PAD));
+   if(at<blank.start){prev.end=at;blank.start=at}
+  }
+  if(next&&!next.blank){
+   const at=roundTime(Math.min(next.end-0.3,blank.end+PAD));
+   if(at>blank.end){blank.end=at;next.start=at}
+  }
+ }
+ return list;
 }
 function placeSentences(list,from,to,prev,next){
  let built=list.filter(sentence=>sentence.end>from+0.05&&sentence.start<to-0.05).map(sentence=>{
@@ -2578,9 +2601,11 @@ function renderPlayer(){
    roll=document.createElement('div');
    roll.className='player-roll';
    sentences.forEach((sentence,index)=>{
+    if(sentence.blank)return;
     const button=document.createElement('button');
     button.type='button';
     button.className='player-bit';
+    button.dataset.index=String(index);
     button.textContent=lineLabel(sentence);
     button.addEventListener('click',()=>playPlayerLine(index));
     roll.append(button);
@@ -2589,8 +2614,14 @@ function renderPlayer(){
    focus.dataset.key=key;
    roll.style.transition='none';
   }
-  [...roll.children].forEach((button,index)=>button.classList.toggle('now',index===cursor));
-  const current=roll.children[cursor];
+  let focusIndex=cursor;
+  if(sentences[focusIndex]&&sentences[focusIndex].blank){
+   let back=focusIndex-1;
+   while(back>=0&&sentences[back].blank)back--;
+   if(back>=0)focusIndex=back;
+  }
+  [...roll.children].forEach(button=>button.classList.toggle('now',Number(button.dataset.index)===focusIndex));
+  const current=roll.querySelector('.player-bit.now');
   if(current){
    const y=current.offsetTop-(focus.clientHeight-current.offsetHeight)/2;
    roll.style.transform='translateY('+(-y)+'px)';
@@ -2717,8 +2748,15 @@ function togglePlayerText(){
 }
 function followPlayer(time){
  if(phase!=='player'||!sentences.length)return;
- const index=sentenceIndexAt(time);
- if(index<0||index===cursor)return
+ let index=sentenceIndexAt(time);
+ if(index<0)return;
+ // During a long blank, keep the previous spoken line highlighted.
+ if(sentences[index]&&sentences[index].blank){
+  let back=index-1;
+  while(back>=0&&sentences[back].blank)back--;
+  if(back>=0)index=back;
+ }
+ if(index===cursor)return;
  cursor=index;
  renderPlayer();
 }
@@ -3112,7 +3150,7 @@ async function startJob(file){
   sentences=shareGaps(sentences);
   const carved=carveSilence(sentences,samples,16000);
   if(carved)sentences=carved;
-  silencePass=1;
+  silencePass=2;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
   setWork('Marking speakers…',100);
   assignSpeakers(sentences,samples,16000);
