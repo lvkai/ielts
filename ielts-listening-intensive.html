@@ -96,9 +96,10 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
 .setting{position:relative;display:flex;align-items:center}.setting span{position:absolute;left:0;bottom:calc(100% + 3px);font-size:11px;line-height:1;color:var(--muted);font-weight:650;white-space:nowrap}.setting select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:42px;padding:0 28px 0 12px;font-weight:700}
 .note{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}.note.warn{color:var(--red)}
 .name-field{display:flex;align-items:center;gap:8px;margin-top:10px}.name-field span{font-size:12px;color:var(--muted);font-weight:750}.name-field input{width:min(360px,100%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}
-.library{margin-top:22px}.library h2{margin:0 0 4px;font-size:16px;letter-spacing:-.02em}.library-hint{margin:0 0 8px;color:var(--muted);font-size:12px}.library-empty{margin:8px 0 0;color:var(--muted);font-size:13px}.library-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.library-item.dragging{opacity:.45}.library-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:100%}.library-main.can-drag{cursor:grab;touch-action:none;user-select:none}.library-main.can-drag:active{cursor:grabbing}.drag-handle{width:32px;height:40px;border:0;background:transparent;color:#8b97ab;border-radius:8px;display:grid;place-items:center;flex-shrink:0;padding:0;cursor:grab}.drag-handle:hover{background:#f3f6fb;color:var(--text)}.drag-handle svg{width:16px;height:16px}.library-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.library-copy b{font-weight:750}.library-meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.library-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}.library-actions button{border-radius:999px;min-height:34px;padding:0 12px;font-size:12px;font-weight:750}.library-actions .edit,.library-actions .listen,.library-actions .practice{border:1px solid #d8e1f0;background:#fff;color:#455874}.library-actions .danger{width:34px;min-width:34px;height:34px;padding:0;border:0;background:none;color:#455874;font-size:20px;line-height:1}
+.library{margin-top:22px}.library-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.library h2{margin:0;font-size:16px;letter-spacing:-.02em}.library-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.library-tools .select-all{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;cursor:pointer;user-select:none}.library-tools .select-all input{width:16px;height:16px;accent-color:var(--blue)}.library-tools .export{border:1px solid #d8e1f0;background:#fff;color:#455874;border-radius:999px;min-height:34px;padding:0 14px;font-size:12px;font-weight:750}.library-tools .export:hover:not(:disabled){background:#f6f8fc}.library-hint{margin:0 0 8px;color:var(--muted);font-size:12px}.library-empty{margin:8px 0 0;color:var(--muted);font-size:13px}.library-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.library-item.dragging{opacity:.45}.library-check{flex:none;display:grid;place-items:center;width:22px;align-self:center}.library-check input{width:16px;height:16px;accent-color:var(--blue)}.library-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:100%}.library-main.can-drag{cursor:grab;touch-action:none;user-select:none}.library-main.can-drag:active{cursor:grabbing}.drag-handle{width:32px;height:40px;border:0;background:transparent;color:#8b97ab;border-radius:8px;display:grid;place-items:center;flex-shrink:0;padding:0;cursor:grab}.drag-handle:hover{background:#f3f6fb;color:var(--text)}.drag-handle svg{width:16px;height:16px}.library-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.library-copy b{font-weight:750}.library-meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.library-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}.library-actions button{border-radius:999px;min-height:34px;padding:0 12px;font-size:12px;font-weight:750}.library-actions .edit,.library-actions .listen,.library-actions .practice{border:1px solid #d8e1f0;background:#fff;color:#455874}.library-actions .danger{width:34px;min-width:34px;height:34px;padding:0;border:0;background:none;color:#455874;font-size:20px;line-height:1}
+.dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.dialog-actions .primary,.dialog-actions .secondary{min-height:42px}.dialog-copy{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
 .player-bit{display:block;width:100%;border:0;background:transparent;border-radius:10px;min-height:48px;padding:8px 12px;text-align:left;line-height:1.45;color:var(--muted);font-size:22px;font-weight:400}.player-bit.now{color:var(--text)}.player-roll{will-change:transform}.player-head{display:flex;justify-content:flex-end;padding:0 0 8px}.player-count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}.player-focus{position:relative;overflow:hidden;height:min(40vh,260px);margin-top:28px}.player-hidden{margin:16px 0;color:var(--muted)}
-@media(max-width:640px){.wrap{padding:22px 14px 40px}.panel{padding:18px 14px}.step-row{align-items:stretch}.file-switch{width:100%;flex-wrap:wrap}.file-switch select{width:100%;max-width:none}.start-bar{align-items:stretch;flex-direction:column}.start-bar .primary,.start-bar .secondary,.work-actions .secondary{width:100%}.library-item{align-items:flex-start;flex-direction:column}.library-actions{width:100%}.practice-layout{flex-direction:column}.sentence-nav{width:100%;max-height:132px;flex-direction:row}.jump{width:auto;flex:none}}
+@media(max-width:640px){.wrap{padding:22px 14px 40px}.panel{padding:18px 14px}.step-row{align-items:stretch}.file-switch{width:100%;flex-wrap:wrap}.file-switch select{width:100%;max-width:none}.start-bar{align-items:stretch;flex-direction:column}.start-bar .primary,.start-bar .secondary,.work-actions .secondary{width:100%}.library-item{align-items:flex-start;flex-wrap:wrap}.library-check{padding-top:10px}.library-main{width:calc(100% - 34px)}.library-actions{width:100%;padding-left:34px}.practice-layout{flex-direction:column}.sentence-nav{width:100%;max-height:132px;flex-direction:row}.jump{width:auto;flex:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -128,13 +129,19 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
  </div>
  <section id="stageUpload" class="panel" aria-label="Upload a recording">
   <div id="drop" class="drop">
-   <p>Drop an MP3 here, or choose a file. WAV and M4A work too.</p>
+   <p>Drop an MP3 or learning pack here, or choose a file. WAV and M4A work too.</p>
    <button type="button" id="choose" class="primary">Upload MP3</button>
-   <input id="file" type="file" accept=".mp3,audio/mpeg,.wav,audio/wav,.m4a,audio/mp4,audio/x-m4a" hidden>
+   <input id="file" type="file" accept=".mp3,audio/mpeg,.wav,audio/wav,.m4a,audio/mp4,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
   <div id="library" class="library" hidden>
-   <h2>Saved recordings</h2>
+   <div class="library-head">
+    <h2>Saved recordings</h2>
+    <div class="library-tools">
+     <label class="select-all"><input id="selectAll" type="checkbox"> Select all</label>
+     <button type="button" id="exportPack" class="export" disabled>Export pack</button>
+    </div>
+   </div>
    <div id="libraryList"></div>
   </div>
  </section>
@@ -214,6 +221,17 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
    <div class="track" id="toastTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="toastStatus"><div id="toastFill" class="track-fill busy"></div></div>
    <p id="toastStatus" class="status">Preparing…</p>
    <div class="work-actions"><button type="button" id="toastCancel" class="secondary">Cancel</button></div>
+  </div>
+ </div>
+ <div id="packDialog" class="toast" hidden role="dialog" aria-modal="true" aria-labelledby="packDialogTitle">
+  <div class="toast-card">
+   <h2 id="packDialogTitle">Export learning pack</h2>
+   <p id="packDialogText" class="dialog-copy"></p>
+   <div class="dialog-actions">
+    <button type="button" id="packInclude" class="primary">Include progress</button>
+    <button type="button" id="packExclude" class="secondary">Without progress</button>
+    <button type="button" id="packCancel" class="secondary">Cancel</button>
+   </div>
   </div>
  </div>
 </div>
@@ -864,6 +882,220 @@ async function listRecordings(){
   return (Number(b.created)||0)-(Number(a.created)||0);
  });
 }
+const PACK_FORMAT='ielts-intensive-pack';
+const selectedIds=new Set();
+let packChoice=null;
+function paintPackTools(){
+ const exportBtn=el('exportPack');
+ const selectAll=el('selectAll');
+ if(!exportBtn||!selectAll)return;
+ const rows=[...el('libraryList').querySelectorAll('.library-item')];
+ const ids=rows.map(row=>row.dataset.id).filter(Boolean);
+ exportBtn.disabled=!selectedIds.size;
+ exportBtn.textContent=selectedIds.size?('Export pack ('+selectedIds.size+')'):'Export pack';
+ const allOn=ids.length>0&&ids.every(id=>selectedIds.has(id));
+ const someOn=ids.some(id=>selectedIds.has(id));
+ selectAll.checked=allOn;
+ selectAll.indeterminate=someOn&&!allOn;
+ selectAll.disabled=!ids.length;
+}
+function blobToBase64(blob){
+ return blob.arrayBuffer().then(buffer=>{
+  const bytes=new Uint8Array(buffer);
+  let binary='';
+  const step=0x8000;
+  for(let i=0;i<bytes.length;i+=step)binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+step));
+  return btoa(binary);
+ });
+}
+function base64ToBlob(base64,mimeType){
+ const binary=atob(String(base64||''));
+ const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:mimeType||'audio/mpeg'});
+}
+function stripLearning(sentence){
+ const marked=asSentence(sentence);
+ delete marked.draft;
+ delete marked.flag;
+ return marked;
+}
+function openPackDialog(count){
+ return new Promise(resolve=>{
+  packChoice=resolve;
+  el('packDialogText').textContent='Export '+count+' recording'+(count===1?'':'s')+' as a learning pack. Include learning progress (dictation drafts, flags, play time, and position)?';
+  el('packDialog').hidden=false;
+  el('packInclude').focus();
+ });
+}
+function closePackDialog(choice){
+ el('packDialog').hidden=true;
+ const done=packChoice;
+ packChoice=null;
+ if(done)done(choice);
+}
+async function buildPackItems(ids,includeProgress){
+ const items=[];
+ for(const id of ids){
+  const record=await getRecording(id);
+  const audio=await getAudio(id);
+  if(!record||!audio||!audio.blob)throw new Error('A selected recording could not be read.');
+  const sentences=(record.sentences||[]).map(sentence=>includeProgress?asSentence(sentence):stripLearning(sentence));
+  const place=savedIndex(id,Number.isInteger(record.place)?record.place:0);
+  const item={
+   name:record.name||'Recording',
+   fileName:record.fileName||'recording',
+   created:Number(record.created)||Date.now(),
+   duration:Number(record.duration)||0,
+   sentences,
+   analysis:record.analysis||ANALYSIS,
+   blankPass:record.blankPass||0,
+   silencePass:record.silencePass||0,
+   audio:{mimeType:audio.mimeType||audio.blob.type||'audio/mpeg',base64:await blobToBase64(audio.blob)}
+  };
+  if(Number.isFinite(Number(record.transcribeMs)))item.transcribeMs=Math.round(Number(record.transcribeMs));
+  if(includeProgress){
+   item.playedMs=Math.max(0,Math.round(Number(record.playedMs)||0));
+   if(Number.isInteger(place)&&place>=0)item.place=place;
+  }else item.playedMs=0;
+  items.push(item);
+ }
+ return items;
+}
+function downloadPack(pack){
+ const blob=new Blob([JSON.stringify(pack)],{type:'application/json'});
+ const stamp=new Date();
+ const name='intensive-pack-'+stamp.getFullYear()+String(stamp.getMonth()+1).padStart(2,'0')+String(stamp.getDate()).padStart(2,'0')+'.ielts-pack';
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download=name;
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function exportSelectedPack(){
+ const ids=[...el('libraryList').querySelectorAll('.library-item')].map(row=>row.dataset.id).filter(id=>selectedIds.has(id));
+ if(!ids.length)return;
+ if(currentId&&ids.includes(currentId)){
+  writePlace(cursor);
+  await flushRecording();
+ }
+ const choice=await openPackDialog(ids.length);
+ if(choice!=='include'&&choice!=='exclude')return;
+ const includeProgress=choice==='include';
+ el('uploadError').textContent='';
+ const returnStage=phase;
+ show('work');
+ setWork('Building learning pack…',null);
+ const mine=++job;
+ try{
+  const items=[];
+  for(let i=0;i<ids.length;i++){
+   if(mine!==job)return;
+   setWork('Packing '+(i+1)+' of '+ids.length+'…',Math.round((i/ids.length)*100));
+   items.push(...await buildPackItems([ids[i]],includeProgress));
+  }
+  if(mine!==job)return;
+  setWork('Preparing download…',100);
+  downloadPack({format:PACK_FORMAT,version:1,exportedAt:Date.now(),includeProgress,recordings:items});
+  if(returnStage==='upload')show('upload');
+  else if(returnStage==='review')show('review');
+  else if(returnStage==='player')show('player');
+  else if(returnStage==='practice'||returnStage==='done')show(returnStage==='done'?'done':'practice');
+  else show('upload');
+  renderLibrary();
+ }catch(error){
+  if(mine!==job)return;
+  show('upload');
+  el('uploadError').textContent=(error&&error.message)||'The learning pack could not be exported.';
+  renderLibrary();
+ }
+}
+async function looksLikePack(file){
+ const name=String(file&&file.name||'').toLowerCase();
+ if(name.endsWith('.ielts-pack'))return true;
+ if(!name.endsWith('.json'))return false;
+ try{
+  const tip=await file.slice(0,240).text();
+  return tip.includes(PACK_FORMAT);
+ }catch(_){return false}
+}
+function putPlace(id,place){
+ if(!id||!Number.isInteger(place)||place<0)return;
+ let all={};
+ try{all=JSON.parse(localStorage.getItem(PLACE_KEY)||'{}')||{}}catch(_){all={}}
+ if(!all||typeof all!=='object')all={};
+ all[id]=place;
+ try{localStorage.setItem(PLACE_KEY,JSON.stringify(all))}catch(_){}
+}
+function importOneRecording(item,includeProgress){
+ const id=crypto.randomUUID();
+ return queueWrite(async()=>{
+  const db=await openDb();
+  const tx=db.transaction(['recordings','audio'],'readwrite');
+  let sentences=(item.sentences||[]).map(sentence=>includeProgress?asSentence(sentence):stripLearning(sentence));
+  const record={
+   id,
+   name:String(item.name||'').trim()||'Recording',
+   fileName:item.fileName||'recording',
+   created:Date.now(),
+   duration:Number(item.duration)||0,
+   sentences,
+   analysis:item.analysis||ANALYSIS,
+   blankPass:item.blankPass||0,
+   silencePass:item.silencePass||0,
+   playedMs:includeProgress?Math.max(0,Math.round(Number(item.playedMs)||0)):0
+  };
+  if(Number.isFinite(Number(item.transcribeMs)))record.transcribeMs=Math.round(Number(item.transcribeMs));
+  if(includeProgress&&Number.isInteger(item.place)&&item.place>=0)record.place=item.place;
+  const mimeType=(item.audio&&item.audio.mimeType)||'audio/mpeg';
+  const blob=base64ToBlob(item.audio&&item.audio.base64,mimeType);
+  tx.objectStore('recordings').put(record);
+  tx.objectStore('audio').put({id,blob,mimeType});
+  await txDone(tx);
+  if(includeProgress&&Number.isInteger(item.place)&&item.place>=0)putPlace(id,item.place);
+  return id;
+ });
+}
+async function importPack(file){
+ el('uploadError').textContent='';
+ let pack;
+ try{pack=JSON.parse(await file.text())}
+ catch(_){el('uploadError').textContent='That learning pack could not be read.';return}
+ if(!pack||pack.format!==PACK_FORMAT||!Array.isArray(pack.recordings)||!pack.recordings.length){
+  el('uploadError').textContent='That file is not a valid learning pack.';
+  return;
+ }
+ const includeProgress=!!pack.includeProgress;
+ show('work');
+ setWork('Importing learning pack…',null);
+ const mine=++job;
+ try{
+  for(let i=0;i<pack.recordings.length;i++){
+   if(mine!==job)return;
+   const item=pack.recordings[i];
+   if(!item||!item.audio||!item.audio.base64)throw new Error('A recording in the pack is missing audio.');
+   setWork('Importing '+(i+1)+' of '+pack.recordings.length+'…',Math.round((i/pack.recordings.length)*100));
+   await importOneRecording(item,includeProgress);
+  }
+  if(mine!==job)return;
+  selectedIds.clear();
+  show('upload');
+  await renderLibrary();
+ }catch(error){
+  if(mine!==job)return;
+  show('upload');
+  el('uploadError').textContent=(error&&error.message)||'The learning pack could not be imported.';
+  renderLibrary();
+ }
+}
+async function takeIncoming(file){
+ if(!file)return;
+ if(await looksLikePack(file))return importPack(file);
+ return startJob(file);
+}
 function createRecording(file,name,duration,tookMs){
  const id=crypto.randomUUID();
  return queueWrite(async()=>{
@@ -1100,14 +1332,17 @@ async function renderLibrary(){
  const host=el('libraryList');
  let records=[];
  try{records=await listRecordings()}
- catch(_){el('library').hidden=true;fillFileSwitch();return}
+ catch(_){el('library').hidden=true;selectedIds.clear();paintPackTools();fillFileSwitch();return}
  el('library').hidden=false;
  host.replaceChildren();
+ const live=new Set(records.map(record=>record.id));
+ [...selectedIds].forEach(id=>{if(!live.has(id))selectedIds.delete(id)});
  if(!records.length){
   const empty=document.createElement('p');
   empty.className='library-empty';
   empty.textContent='Saved recordings appear here.';
   host.append(empty);
+  paintPackTools();
   fillFileSwitch();
   return;
  }
@@ -1115,6 +1350,19 @@ async function renderLibrary(){
   const row=document.createElement('div');
   row.className='library-item';
   row.dataset.id=record.id;
+  const checkWrap=document.createElement('label');
+  checkWrap.className='library-check';
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.checked=selectedIds.has(record.id);
+  check.setAttribute('aria-label','Select '+(record.name||'recording'));
+  check.addEventListener('click',event=>event.stopPropagation());
+  check.addEventListener('change',()=>{
+   if(check.checked)selectedIds.add(record.id);
+   else selectedIds.delete(record.id);
+   paintPackTools();
+  });
+  checkWrap.append(check);
   const main=document.createElement('div');
   main.className='library-main';
   if(records.length>1){
@@ -1164,14 +1412,16 @@ async function renderLibrary(){
    if(!confirm('Delete “'+label+'”?'))return;
    await deleteRecording(record.id);
    forgetPlace(record.id);
+   selectedIds.delete(record.id);
    if(currentId===record.id){currentId=null;playedMs=0;playMark=null;sentences=[];paintPlayed();syncPager()}
    renderLibrary();
   });
   actions.append(edit,listen,practice,remove);
   main.append(copy);
-  row.append(main,actions);
+  row.append(checkWrap,main,actions);
   host.append(row);
  });
+ paintPackTools();
  fillFileSwitch();
 }
 async function openRecording(id,mode){
@@ -3306,13 +3556,33 @@ el('choose').addEventListener('click',()=>el('file').click());
 el('file').addEventListener('change',()=>{
  const file=el('file').files&&el('file').files[0];
  el('file').value='';
- if(file)startJob(file);
+ if(file)takeIncoming(file);
 });
 ['dragenter','dragover'].forEach(name=>el('drop').addEventListener(name,event=>{event.preventDefault();el('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(name=>el('drop').addEventListener(name,event=>{event.preventDefault();el('drop').classList.remove('over')}));
 el('drop').addEventListener('drop',event=>{
  const file=event.dataTransfer.files&&event.dataTransfer.files[0];
- if(file)startJob(file);
+ if(file)takeIncoming(file);
+});
+el('selectAll').addEventListener('change',()=>{
+ const on=el('selectAll').checked;
+ el('libraryList').querySelectorAll('.library-item').forEach(row=>{
+  const id=row.dataset.id;
+  if(!id)return;
+  if(on)selectedIds.add(id);
+  else selectedIds.delete(id);
+  const box=row.querySelector('.library-check input');
+  if(box)box.checked=on;
+ });
+ paintPackTools();
+});
+el('exportPack').addEventListener('click',()=>exportSelectedPack());
+el('packInclude').addEventListener('click',()=>closePackDialog('include'));
+el('packExclude').addEventListener('click',()=>closePackDialog('exclude'));
+el('packCancel').addEventListener('click',()=>closePackDialog('cancel'));
+el('packDialog').addEventListener('click',event=>{if(event.target===el('packDialog'))closePackDialog('cancel')});
+window.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&el('packDialog')&&!el('packDialog').hidden){event.preventDefault();closePackDialog('cancel')}
 });
 el('toastCancel').addEventListener('click',()=>{
  job++;
