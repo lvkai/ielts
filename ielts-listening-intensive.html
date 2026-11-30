@@ -1482,14 +1482,29 @@ function repeatGapMs(){
  const value=Number(el('dictateGap').value);
  return value===0||value===1||value===2||value===3||value===5||value===10?value*1000:2000;
 }
+function isDictate(sentence){
+ return !!(sentence&&!sentence.blank&&!sentence.prompt&&String(sentence.text||'').trim());
+}
+function dictateTotal(){
+ return sentences.reduce((count,sentence)=>count+(isDictate(sentence)?1:0),0);
+}
+function dictateNo(index){
+ if(!isDictate(sentences[index]))return 0;
+ let n=0;
+ for(let i=0;i<=index;i++)if(isDictate(sentences[i]))n++;
+ return n;
+}
 function paintPracticeCount(){
  const sentence=sentences[cursor];
  const times=repeatLimit();
- const counted=times>1&&sentence&&!sentence.prompt;
+ const counted=times>1&&isDictate(sentence);
  const total=Number.isFinite(times)?String(times):'∞';
- el('practiceCount').textContent=sentences.length?(cursor+1)+' / '+sentences.length+(counted?' · '+dictatePass+' of '+total:''):'';
+ const all=dictateTotal();
+ const no=dictateNo(cursor);
+ const place=all?(no?no+' / '+all:'— / '+all):'';
+ el('practiceCount').textContent=place+(counted?' · '+dictatePass+' of '+total:'');
 }
-function dictateSentences(){return sentences.filter(sentence=>!sentence.prompt&&sentence.text.trim())}
+function dictateSentences(){return sentences.filter(isDictate)}
 function clampSentences(duration){
  sentences.forEach(sentence=>{
   sentence.start=Math.min(sentence.start,Math.max(0,duration-0.25));
@@ -1742,7 +1757,7 @@ function paintTranscribeTime(){
  node.textContent='Transcription took '+clock(Math.max(1,ms/1000))+'.';
 }
 function updateReviewCount(){
- const dictate=sentences.filter(sentence=>!sentence.blank&&!sentence.prompt&&sentence.text.trim()).length;
+ const dictate=dictateTotal();
  const prompts=sentences.filter(sentence=>sentence.prompt&&sentence.text.trim()).length;
  const blanks=sentences.filter(sentence=>sentence.blank).length;
  const people=speakerNames().length;
@@ -1763,7 +1778,17 @@ function sentenceLength(sentence){
 }
 function sentenceHeading(index,sentence){
  const gap='\u00a0\u00a0\u00a0\u00a0';
- return String(index+1).padStart(2,'0')+gap+clockFine(sentence.start)+' – '+clockFine(sentence.end)+gap+sentenceLength(sentence).toFixed(1)+'s';
+ const no=dictateNo(index);
+ const label=no?String(no).padStart(2,'0'):'\u00a0\u00a0';
+ return label+gap+clockFine(sentence.start)+' – '+clockFine(sentence.end)+gap+sentenceLength(sentence).toFixed(1)+'s';
+}
+function sentenceLabel(index){
+ const no=dictateNo(index);
+ if(no)return 'Dictation '+no;
+ const sentence=sentences[index];
+ if(sentence&&sentence.blank)return 'Silence';
+ if(sentence&&sentence.prompt)return 'Instruction';
+ return 'Sentence';
 }
 function playButton(index){
  const play=document.createElement('button');
@@ -1772,7 +1797,7 @@ function playButton(index){
  play.dataset.index=String(index);
  play.textContent='Play';
  play.setAttribute('aria-pressed','false');
- play.setAttribute('aria-label','Play sentence '+(index+1));
+ play.setAttribute('aria-label','Play '+sentenceLabel(index).toLowerCase());
  play.addEventListener('click',()=>previewSentence(index));
  return play;
 }
@@ -1781,7 +1806,7 @@ function transcribeButton(index){
  button.type='button';
  button.className='play';
  button.textContent='Transcribe';
- button.setAttribute('aria-label','Transcribe sentence '+(index+1));
+ button.setAttribute('aria-label','Transcribe '+sentenceLabel(index).toLowerCase());
  button.addEventListener('click',()=>retranscribeSpan(index));
  return button;
 }
@@ -2084,7 +2109,7 @@ function renderReview(){
   const area=document.createElement('textarea');
   area.value=sentence.text||'';
   area.spellcheck=true;
-  area.setAttribute('aria-label','Sentence '+(index+1));
+  area.setAttribute('aria-label',sentenceLabel(index));
   area.addEventListener('input',()=>{sentence.text=area.value;fitArea(area);updateReviewCount();remember()});
   const tools=document.createElement('div');
   tools.className='tiny';
@@ -2123,7 +2148,7 @@ function paintPreview(){
   button.classList.toggle('playing',on);
   button.setAttribute('aria-pressed',on?'true':'false');
   button.textContent=on?'Stop':'Play';
-  button.setAttribute('aria-label',(on?'Stop':'Play')+' sentence '+(index+1));
+  button.setAttribute('aria-label',(on?'Stop':'Play')+' '+sentenceLabel(index).toLowerCase());
  });
 }
 function previewSentence(index){
@@ -2555,7 +2580,8 @@ function buildSentenceNav(nav,onPick){
   button.className='jump';
   button.dataset.index=String(index);
   const number=document.createElement('b');
-  number.textContent=String(index+1).padStart(2,'0');
+  const no=dictateNo(index);
+  number.textContent=no?String(no).padStart(2,'0'):'';
   const time=document.createElement('span');
   time.className='nav-time';
   const length=sentenceLength(sentence);
@@ -2568,8 +2594,8 @@ function buildSentenceNav(nav,onPick){
    time.append(pad);
   }
   time.append(document.createTextNode(length.toFixed(1)+'s'));
-  const speaker=!sentence.blank&&!sentence.prompt?(sentence.speaker||'A'):'';
-  const parts=['Sentence '+(index+1)];
+  const speaker=isDictate(sentence)?(sentence.speaker||'A'):'';
+  const parts=[sentenceLabel(index)];
   if(speaker)parts.push('speaker '+speaker);
   parts.push(clockFine(sentence.start),length.toFixed(1)+' seconds',sentence.blank?'silence':sentence.prompt?'instruction':'dictation');
   button.setAttribute('aria-label',parts.join(', '));
@@ -2660,8 +2686,11 @@ function renderPlayer(){
  buildSentenceNav(el('playerNav'),index=>playPlayerLine(index));
  const sentenceNow=sentences[cursor];
  const times=playerRepeatCount();
- const counted=times>1&&sentenceNow&&!sentenceNow.prompt;
- el('playerCount').textContent=sentences.length?(cursor+1)+' / '+sentences.length+(counted?' · '+playerPass+' of '+times:''):'';
+ const counted=times>1&&isDictate(sentenceNow);
+ const all=dictateTotal();
+ const no=dictateNo(cursor);
+ const place=all?(no?no+' / '+all:'— / '+all):'';
+ el('playerCount').textContent=place+(counted?' · '+playerPass+' of '+times:'');
  el('playerPrev').disabled=cursor<=0;
  el('playerNext').disabled=!sentences.length||cursor>=sentences.length-1;
  el('playerPlay').disabled=!sentences.length;
