@@ -89,7 +89,7 @@ h1{margin:0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.1
 .practice-layout{display:flex;align-items:flex-start;gap:16px}.practice-main{flex:1;min-width:0}
 .sentence-nav{width:218px;flex:none;display:flex;flex-direction:column;gap:4px;max-height:min(70vh,640px);overflow:auto;padding-right:2px}
 .jump{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;border-radius:10px;min-height:34px;padding:0 6px;color:var(--text);font-size:13px;font-weight:750;text-align:left;white-space:nowrap}
-.jump.blank{color:var(--muted)}.jump.blank .kind{color:#8a96a8}.player-bit.blank{color:#8a96a8;font-size:26px;letter-spacing:.18em;font-weight:500;text-align:center}
+.jump.blank{color:var(--muted)}.jump.blank .kind{color:#8a96a8}.player-bit.blank{color:#8a96a8;display:flex;align-items:center;justify-content:center;gap:0}.player-bit.blank svg{width:22px;height:22px;display:block}
 .jump.now{background:var(--blue-soft);color:var(--blue)}.jump .kind{width:16px;height:16px;display:flex;flex:none}.jump .kind svg{width:16px;height:16px}.jump b{flex:none;min-width:2em;text-align:right;font-variant-numeric:tabular-nums}.jump .who{flex:none;width:16px;color:var(--text);font-size:12px;font-weight:800;text-align:center;line-height:16px}.jump.now .who{color:var(--text)}.nav-time{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;font-weight:700}.nav-time .time-pad{visibility:hidden}.jump.now .nav-time{color:var(--blue)}.jump .draft-mark{width:14px;height:14px;display:flex;flex:none;color:var(--muted)}.jump.now .draft-mark{color:var(--blue)}.jump .draft-mark svg{width:14px;height:14px}.jump .flag-mark{margin-left:auto;width:14px;height:14px;display:flex;flex:none;color:var(--gold)}.jump .flag-mark svg{width:14px;height:14px}
 button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue);border-radius:999px;min-height:32px;min-width:32px;padding:0 8px;font-size:12px;font-weight:800}
 .player-controls,.practice-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0;padding-top:16px}.player-controls .icon-btn,.practice-actions .icon-btn{width:42px;min-width:42px;height:42px;min-height:42px;padding:0}.practice-actions .primary,.practice-actions .secondary{min-height:42px}#flagSentence[aria-pressed="true"]{background:#fff6df;border-color:#efd7a2;color:var(--gold)}
@@ -2365,13 +2365,12 @@ function kindIcon(kind){
  svg.setAttribute('stroke-linecap','round');
  svg.setAttribute('aria-hidden','true');
  if(kind==='silence'){
-  const a=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  a.setAttribute('cx','6');a.setAttribute('cy','12');a.setAttribute('r','1.5');a.setAttribute('fill','currentColor');a.setAttribute('stroke','none');
-  const b=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  b.setAttribute('cx','12');b.setAttribute('cy','12');b.setAttribute('r','1.5');b.setAttribute('fill','currentColor');b.setAttribute('stroke','none');
-  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  c.setAttribute('cx','18');c.setAttribute('cy','12');c.setAttribute('r','1.5');c.setAttribute('fill','currentColor');c.setAttribute('stroke','none');
-  svg.append(a,b,c);
+  svg.setAttribute('stroke-linejoin','round');
+  const mic=document.createElementNS('http://www.w3.org/2000/svg','path');
+  mic.setAttribute('d','M11 5 6 9H3v6h3l5 4V5Z');
+  const slash=document.createElementNS('http://www.w3.org/2000/svg','path');
+  slash.setAttribute('d','m22 9-6 6M16 9l6 6');
+  svg.append(mic,slash);
   return svg;
  }
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -2597,9 +2596,7 @@ function moveTo(index,startAt,dir){
  el('answer').focus();
 }
 function lineLabel(sentence){
- if(!sentence)return '⋯';
- if(sentence.blank)return '⋯';
- if(!String(sentence.text||'').trim())return '⋯';
+ if(!sentence||sentence.blank||!String(sentence.text||'').trim())return '';
  return sentence.text;
 }
 function paintPlayerButton(){
@@ -2636,7 +2633,8 @@ function renderPlayer(){
     button.type='button';
     button.className='player-bit'+(sentence.blank?' blank':'');
     button.dataset.index=String(index);
-    button.textContent=lineLabel(sentence);
+    if(sentence.blank)button.append(kindIcon('silence'));
+    else button.textContent=lineLabel(sentence);
     button.setAttribute('aria-label',sentence.blank?('Silence at '+clockFine(sentence.start)):lineLabel(sentence));
     button.addEventListener('click',()=>playPlayerLine(index));
     roll.append(button);
