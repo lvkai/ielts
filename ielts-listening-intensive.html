@@ -774,6 +774,10 @@ let previewIndex=-1;
 let scrubbing=false;
 let misses=0;
 let currentId=null;
+let playedMs=0;
+let playMark=null;
+let playSaveTimer=null;
+let playSavedAt=0;
 let sampleCache={id:null,samples:null};
 let workReturn='upload';
 let saveTimer=0;
@@ -856,7 +860,7 @@ function createRecording(file,name,duration,tookMs){
  return queueWrite(async()=>{
   const db=await openDb();
   const tx=db.transaction(['recordings','audio'],'readwrite');
-  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3};
+  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3,playedMs:0};
   if(Number.isFinite(tookMs)&&tookMs>=0)record.transcribeMs=Math.round(tookMs);
   tx.objectStore('recordings').put(record);
   tx.objectStore('audio').put({id,blob:file,mimeType:file.type||'audio/mpeg'});
@@ -962,10 +966,39 @@ function remember(){
  clearTimeout(saveTimer);
  saveTimer=setTimeout(()=>{flushRecording()},300);
 }
+function settlePlayTime(restart){
+ if(playMark==null)return;
+ const now=performance.now();
+ const delta=now-playMark;
+ playMark=restart?now:null;
+ if(delta>0)playedMs+=delta;
+}
+function startPlayClock(){
+ if(!currentId)return;
+ if(playMark==null)playMark=performance.now();
+}
+function stopPlayClock(){
+ settlePlayTime(false);
+ schedulePlayedSave();
+}
+function schedulePlayedSave(){
+ if(!currentId)return;
+ clearTimeout(playSaveTimer);
+ playSaveTimer=setTimeout(()=>{flushPlayedMs()},1000);
+}
+function flushPlayedMs(){
+ clearTimeout(playSaveTimer);
+ const live=!!(el('track')&&!el('track').paused&&!el('track').ended);
+ settlePlayTime(live);
+ playSavedAt=performance.now();
+ if(!currentId)return Promise.resolve();
+ return updateRecording(currentId,{playedMs:Math.round(playedMs)});
+}
 function flushRecording(){
  clearTimeout(saveTimer);
  if(!currentId)return Promise.resolve();
-  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor)};
+ settlePlayTime(!!(el('track')&&!el('track').paused&&!el('track').ended));
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -1089,7 +1122,8 @@ async function renderLibrary(){
   const meta=document.createElement('span');
   meta.className='library-meta';
   const count=Array.isArray(record.sentences)?record.sentences.length:0;
-  meta.textContent=clock(record.duration)+' · '+count+' sentence'+(count===1?'':'s');
+  const heard=Math.max(0,Math.round((Number(record.playedMs)||0)/1000));
+  meta.textContent=clock(record.duration)+' · '+count+' sentence'+(count===1?'':'s')+(heard?(' · played '+clock(heard)):'');
   copy.append(name,meta);
   const actions=document.createElement('div');
   actions.className='library-actions';
@@ -1118,7 +1152,7 @@ async function renderLibrary(){
    if(!confirm('Delete “'+label+'”?'))return;
    await deleteRecording(record.id);
    forgetPlace(record.id);
-   if(currentId===record.id){currentId=null;sentences=[];syncPager()}
+   if(currentId===record.id){currentId=null;playedMs=0;playMark=null;sentences=[];syncPager()}
    renderLibrary();
   });
   actions.append(edit,listen,practice,remove);
@@ -1147,6 +1181,9 @@ async function openRecording(id,mode){
   const duration=await attachTrack(audio.blob);
   if(mine!==job)return;
   currentId=id;
+  playedMs=Math.max(0,Number(record.playedMs)||0);
+  playMark=null;
+  playSavedAt=0;
   if(sampleCache.id!==id)sampleCache={id:null,samples:null};
   sentences=(record.sentences||[]).map(asSentence);
   clampSentences(duration||record.duration||0);
@@ -1356,6 +1393,7 @@ function stopAudio(){
  playbackLive=false;
  betweenRepeats=false;
  el('track').pause();
+ stopPlayClock();
  paintTransport();
  paintPreview();
  paintFileBar();
@@ -3095,10 +3133,16 @@ async function startJob(file){
  stopAudio();
  if(currentId){
   writePlace(cursor);
+  settlePlayTime(false);
   const previous=currentId;
-  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor)};
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
   currentId=null;
+  playedMs=0;
+  playMark=null;
   updateRecording(previous,patch);
+ }else{
+  playedMs=0;
+  playMark=null;
  }
  clearOpen();
  downloads.clear();
@@ -3361,11 +3405,20 @@ document.addEventListener('keydown',event=>{
  if(event.target&&event.target.closest&&event.target.closest('input,select,textarea,button'))return;
  if(event.key===' '||event.code==='Space'){event.preventDefault();togglePlayer()}
 },true);
-el('track').addEventListener('play',()=>{if(phase!=='practice')return;betweenRepeats=false;paintTransport()});
-el('track').addEventListener('pause',()=>{if(phase==='practice')paintTransport()});
-el('track').addEventListener('timeupdate',()=>{if(!scrubbing)paintFileBar()});
+el('track').addEventListener('play',()=>{
+ startPlayClock();
+ if(phase==='practice'){betweenRepeats=false;paintTransport()}
+});
+el('track').addEventListener('pause',()=>{
+ stopPlayClock();
+ if(phase==='practice')paintTransport();
+});
+el('track').addEventListener('timeupdate',()=>{
+ if(!scrubbing)paintFileBar();
+ if(playMark!=null&&performance.now()-playSavedAt>5000)flushPlayedMs();
+});
 el('track').addEventListener('loadedmetadata',()=>paintFileBar());
-el('track').addEventListener('ended',()=>paintFileBar());
+el('track').addEventListener('ended',()=>{stopPlayClock();paintFileBar()});
 document.querySelectorAll('[data-step]').forEach(button=>button.addEventListener('click',()=>goStep(button.dataset.step)));
 window.addEventListener('popstate',()=>{
  const stage=history.state&&history.state.stage||'upload';
@@ -3385,7 +3438,7 @@ el('sentences').addEventListener('focusin',event=>{
  touchSentence([...row.parentElement.children].indexOf(row));
 });
 window.addEventListener('resize',()=>{if(phase==='review')fitAreas()});
-window.addEventListener('pagehide',()=>{if(phase==='practice')storeDraft();writePlace(cursor);flushRecording()});
+window.addEventListener('pagehide',()=>{if(phase==='practice')storeDraft();writePlace(cursor);stopPlayClock();flushRecording()});
 el('backTop').addEventListener('click',()=>{
  try{window.scrollTo({top:0,behavior:'smooth'})}
  catch(_){window.scrollTo(0,0)}
