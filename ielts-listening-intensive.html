@@ -1220,32 +1220,45 @@ function startPlayClock(){
  if(playMark==null)playMark=performance.now();
  paintPlayed();
 }
+function clearPlayedSave(){
+ clearTimeout(playSaveTimer);
+ playSaveTimer=0;
+}
 function stopPlayClock(){
  settlePlayTime(false);
  schedulePlayedSave();
 }
 function schedulePlayedSave(){
  if(!currentId)return;
- clearTimeout(playSaveTimer);
- playSaveTimer=setTimeout(()=>{flushPlayedMs()},1000);
+ clearPlayedSave();
+ const id=currentId;
+ const amount=Math.round(playedMs);
+ playSaveTimer=setTimeout(()=>{
+  playSaveTimer=0;
+  updateRecording(id,{playedMs:amount});
+ },1000);
 }
 function flushPlayedMs(){
- clearTimeout(playSaveTimer);
+ clearPlayedSave();
  const live=!!(el('track')&&!el('track').paused&&!el('track').ended);
  settlePlayTime(live);
  playSavedAt=performance.now();
  if(!currentId)return Promise.resolve();
- return updateRecording(currentId,{playedMs:Math.round(playedMs)});
+ const id=currentId;
+ const amount=Math.round(playedMs);
+ return updateRecording(id,{playedMs:amount});
 }
 function flushRecording(){
  clearTimeout(saveTimer);
+ clearPlayedSave();
  if(!currentId)return Promise.resolve();
  settlePlayTime(!!(el('track')&&!el('track').paused&&!el('track').ended));
+  const id=currentId;
   const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
-  return updateRecording(currentId,patch);
+  return updateRecording(id,patch);
 }
 function saveLibraryOrder(){
  const ids=[...el('libraryList').querySelectorAll('.library-item')].map(row=>row.dataset.id).filter(Boolean);
@@ -1437,9 +1450,26 @@ async function renderLibrary(){
 async function openRecording(id,mode){
  const mine=++job;
  stopAudio();
+ clearPlayedSave();
  if(currentId){
   writePlace(cursor);
-  await flushRecording();
+  settlePlayTime(false);
+  const previous=currentId;
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
+  if(analysisVersion)patch.analysis=analysisVersion;
+  if(blankPass)patch.blankPass=blankPass;
+  if(silencePass)patch.silencePass=silencePass;
+  currentId=null;
+  playedMs=0;
+  playMark=null;
+  playSavedAt=0;
+  paintPlayed();
+  await updateRecording(previous,patch);
+ }else{
+  playedMs=0;
+  playMark=null;
+  playSavedAt=0;
+  paintPlayed();
  }
  const stage=mode==='practice'?'practice':mode==='done'?'done':mode==='player'?'player':'review';
  try{localStorage.setItem(OPEN_KEY,JSON.stringify({id,stage}))}catch(_){}
@@ -3433,6 +3463,7 @@ function attachTrack(file){
 async function startJob(file){
  const mine=++job;
  stopAudio();
+ clearPlayedSave();
  if(currentId){
   writePlace(cursor);
   settlePlayTime(false);
@@ -3441,11 +3472,13 @@ async function startJob(file){
   currentId=null;
   playedMs=0;
   playMark=null;
+  playSavedAt=0;
   paintPlayed();
   updateRecording(previous,patch);
  }else{
   playedMs=0;
   playMark=null;
+  playSavedAt=0;
   paintPlayed();
  }
  clearOpen();
