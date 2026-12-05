@@ -96,6 +96,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
 .setting{position:relative;display:flex;align-items:center}.setting span{position:absolute;left:0;bottom:calc(100% + 3px);font-size:11px;line-height:1;color:var(--muted);font-weight:650;white-space:nowrap}.setting select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:42px;padding:0 28px 0 12px;font-weight:700}
 .note{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}.note.warn{color:var(--red)}
 .name-field{display:flex;align-items:center;gap:8px;margin-top:10px}.name-field span{font-size:12px;color:var(--muted);font-weight:750}.name-field input{width:min(360px,100%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}
+.daily-stats{margin-top:22px}.daily-stats h2{margin:0 0 8px;font-size:16px;letter-spacing:-.02em}.daily-list{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}.daily-list li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.daily-list li:first-child{border-top:0;padding-top:2px}.daily-list .day{color:var(--text);font-size:14px;font-weight:650}.daily-list .day-time{color:var(--text);font-size:14px;font-weight:400}.daily-list li.today .day{font-weight:750}.daily-empty{margin:0;color:var(--muted);font-size:13px}
 .library{margin-top:22px}.library-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.library h2{margin:0;font-size:16px;letter-spacing:-.02em}.library-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.library-tools .select-all{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;cursor:pointer;user-select:none}.library-tools .select-all input{width:16px;height:16px;accent-color:var(--blue)}.library-tools .export{border:1px solid #d8e1f0;background:#fff;color:#455874;border-radius:999px;min-height:34px;padding:0 14px;font-size:12px;font-weight:750}.library-tools .export:hover:not(:disabled){background:#f6f8fc}.library-hint{margin:0 0 8px;color:var(--muted);font-size:12px}.library-empty{margin:8px 0 0;color:var(--muted);font-size:13px}.library-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.library-item.dragging{opacity:.45}.library-check{flex:none;display:grid;place-items:center;width:22px;align-self:center}.library-check input{width:16px;height:16px;accent-color:var(--blue)}.library-main{display:flex;align-items:center;gap:8px;flex:0 1 46%;min-width:0}.library-main.can-drag{cursor:grab;touch-action:none;user-select:none}.library-main.can-drag:active{cursor:grabbing}.drag-handle{width:32px;height:40px;border:0;background:transparent;color:#8b97ab;border-radius:8px;display:grid;place-items:center;flex-shrink:0;padding:0;cursor:grab}.drag-handle:hover{background:#f3f6fb;color:var(--text)}.drag-handle svg{width:16px;height:16px}.library-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.library-copy b{font-weight:750}.library-meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.library-cols{display:flex;align-items:center;gap:12px;padding:0 0 6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}.library-cols .library-check{visibility:hidden}.library-cols .library-main{flex:0 1 46%;min-width:0}.library-cols .library-played,.library-cols .library-actions{flex-shrink:0}.library-cols .library-actions{margin-left:auto;min-width:238px}.library-played{flex:none;width:4.5em;text-align:right;color:var(--text);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}.library-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;margin-left:auto}.library-actions button{border-radius:999px;min-height:34px;padding:0 12px;font-size:12px;font-weight:750}.library-actions .edit,.library-actions .listen,.library-actions .practice{border:1px solid #d8e1f0;background:#fff;color:#455874}.library-actions .danger{width:34px;min-width:34px;height:34px;padding:0;border:0;background:none;color:#455874;font-size:20px;line-height:1}
 .dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.dialog-actions .primary,.dialog-actions .secondary{min-height:42px}.dialog-copy{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
 .player-bit{display:flex;align-items:flex-start;gap:8px;width:100%;border:0;background:transparent;border-radius:10px;min-height:48px;padding:8px 12px;text-align:left;line-height:1.45;color:var(--muted);font-size:22px;font-weight:400;cursor:pointer}.player-bit.now{color:var(--text)}.player-bit .lyric-copy{margin-top:.2em;cursor:pointer}.player-bit:focus-visible{outline:3px solid #adc0ff;outline-offset:2px}.player-roll{will-change:transform}.player-head{display:flex;justify-content:flex-end;padding:0 0 8px}.player-count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}.player-focus{position:relative;overflow:hidden;height:min(40vh,260px);margin-top:28px}.player-hidden{margin:16px 0;color:var(--muted)}
@@ -134,6 +135,11 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
    <input id="file" type="file" accept=".mp3,audio/mpeg,.wav,audio/wav,.m4a,audio/mp4,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
+  <div id="dailyStats" class="daily-stats" aria-label="Practice time by day">
+   <h2>Practice time</h2>
+   <ul id="dailyList" class="daily-list"></ul>
+   <p id="dailyEmpty" class="daily-empty" hidden>Play a recording to start today's total.</p>
+  </div>
   <div id="library" class="library" hidden>
    <div class="library-head">
     <h2>Saved recordings</h2>
@@ -744,6 +750,99 @@ function clock(seconds){
  const total=Math.max(0,Math.round(seconds||0));
  return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');
 }
+function clockLong(seconds){
+ const total=Math.max(0,Math.round(seconds||0));
+ const hours=Math.floor(total/3600);
+ const mins=Math.floor((total%3600)/60);
+ const secs=total%60;
+ if(hours>0)return hours+':'+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0');
+ return mins+':'+String(secs).padStart(2,'0');
+}
+const DAILY_KEY='ielts-intensive-daily';
+const DAILY_KEEP=60;
+let dailyMs=0;
+let dailyDay='';
+function dayKey(date){
+ const at=date instanceof Date?date:new Date();
+ return at.getFullYear()+'-'+String(at.getMonth()+1).padStart(2,'0')+'-'+String(at.getDate()).padStart(2,'0');
+}
+function readDailyMap(){
+ try{
+  const data=JSON.parse(localStorage.getItem(DAILY_KEY)||'{}');
+  return data&&typeof data==='object'&&!Array.isArray(data)?data:{};
+ }catch(_){return {}}
+}
+function writeDailyMap(map){
+ try{localStorage.setItem(DAILY_KEY,JSON.stringify(map))}catch(_){}
+}
+function pruneDailyMap(map){
+ const keys=Object.keys(map).filter(key=>/^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+ if(keys.length<=DAILY_KEEP)return map;
+ keys.slice(0,keys.length-DAILY_KEEP).forEach(key=>{delete map[key]});
+ return map;
+}
+function ensureDaily(){
+ const key=dayKey();
+ if(dailyDay===key)return;
+ dailyDay=key;
+ dailyMs=Math.max(0,Number(readDailyMap()[key])||0);
+}
+function addDailyPlay(delta){
+ if(!(delta>0))return;
+ ensureDaily();
+ dailyMs+=delta;
+ const map=pruneDailyMap(readDailyMap());
+ map[dailyDay]=Math.round(dailyMs);
+ writeDailyMap(map);
+ paintDaily();
+}
+function dayLabel(key,today,yesterday){
+ if(key===today)return 'Today';
+ if(key===yesterday)return 'Yesterday';
+ const parts=key.split('-').map(Number);
+ const date=new Date(parts[0],parts[1]-1,parts[2]);
+ const weekday=date.toLocaleDateString('en-US',{weekday:'short'});
+ return weekday+' '+parts[1]+'/'+parts[2];
+}
+function paintDaily(){
+ const list=el('dailyList');
+ const empty=el('dailyEmpty');
+ if(!list||!empty)return;
+ ensureDaily();
+ const live=playMark!=null?Math.max(0,performance.now()-playMark):0;
+ const map=readDailyMap();
+ const today=dayKey();
+ const yday=new Date();
+ yday.setDate(yday.getDate()-1);
+ const yesterday=dayKey(yday);
+ const rows=[];
+ const todayTotal=Math.max(0,Math.round(dailyMs+live));
+ rows.push({key:today,ms:todayTotal,today:true});
+ Object.keys(map).filter(key=>key!==today&&/^\d{4}-\d{2}-\d{2}$/.test(key)).sort().reverse().slice(0,13).forEach(key=>{
+  const ms=Math.max(0,Math.round(Number(map[key])||0));
+  if(ms>0)rows.push({key,ms,today:false});
+ });
+ list.replaceChildren();
+ if(!rows.some(row=>row.ms>0)&&!live){
+  empty.hidden=false;
+  empty.textContent="Play a recording to start today's total.";
+  return;
+ }
+ empty.hidden=true;
+ rows.forEach(row=>{
+  if(!row.today&&row.ms<=0)return;
+  const item=document.createElement('li');
+  if(row.today)item.className='today';
+  const day=document.createElement('span');
+  day.className='day';
+  day.textContent=dayLabel(row.key,today,yesterday);
+  const time=document.createElement('span');
+  time.className='day-time';
+  time.textContent=clockLong(row.ms/1000);
+  item.append(day,time);
+  list.append(item);
+ });
+}
 function paintPlayed(){
  const node=el('playedTime');
  if(!node)return;
@@ -752,6 +851,7 @@ function paintPlayed(){
  if(!currentId||!el('fileSwitch')||el('fileSwitch').hidden){node.hidden=true;node.textContent='';return}
  node.hidden=false;
  node.textContent='Played '+clock(heard);
+ paintDaily();
 }
 function clockFine(seconds){
  const tenths=Math.max(0,Math.round((Number(seconds)||0)*10)/10);
@@ -1213,7 +1313,10 @@ function settlePlayTime(restart){
  const now=performance.now();
  const delta=now-playMark;
  playMark=restart?now:null;
- if(delta>0)playedMs+=delta;
+ if(delta>0){
+  playedMs+=delta;
+  addDailyPlay(delta);
+ }
  paintPlayed();
 }
 function startPlayClock(){
@@ -1600,7 +1703,7 @@ function show(stage){
  el('stageDone').hidden=stage!=='done';
  syncPager();
  noteHistory(stage);
- if(stage==='upload')clearOpen();
+ if(stage==='upload'){clearOpen();paintDaily()}
  else saveOpen();
  if(stage==='review'){fitAreas();paintWaves()}
  const audio=el('track');
@@ -3910,6 +4013,7 @@ syncPager();
 const opening=readOpen();
 if(opening)openRecording(opening.id,opening.stage==='done'?'done':opening.stage==='practice'?'practice':opening.stage==='player'?'player':undefined);
 renderLibrary();
+paintDaily();
 })();
 </script>
 </body>
