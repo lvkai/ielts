@@ -1967,70 +1967,9 @@ function clampSentences(duration){
 function blankSentence(start,end){
  return {text:'',start,end,blank:true,prompt:false};
 }
-function wordCount(text){
- return String(text||'').split(/\s+/).filter(Boolean).length;
-}
-function textNeed(text){
- return Math.max(0.6,wordCount(text)*0.2);
-}
-function isPackedSentence(sentence){
- if(!sentence||sentence.blank)return false;
- const words=wordCount(sentence.text);
- const dur=sentence.end-sentence.start;
- return words>=5&&dur<Math.max(0.55,words*0.155);
-}
-function repairPackedTiming(list,samples,sampleRate){
- // Whisper sometimes crams a full sentence into a ~0.3s quiet stamp. Borrow
- // following audio that has surplus duration so the subtitle covers real speech.
- const rate=sampleRate||16000;
- if(!list||!samples||samples.length<rate)return false;
- let changed=false;
- for(let i=0;i<list.length;i++){
-  const cur=list[i];
-  if(!isPackedSentence(cur))continue;
-  let j=i+1;
-  while(j<list.length&&list[j]&&list[j].blank)j++;
-  if(j>=list.length||!list[j]||list[j].blank)continue;
-  const next=list[j];
-  const need=textNeed(cur.text);
-  const nextNeed=textNeed(next.text);
-  const spanEnd=next.end;
-  if(spanEnd-cur.start<need+Math.min(1.2,nextNeed*0.6))continue;
-  const floor=Math.max(0.008,regionPeak(samples,rate,cur.start,spanEnd)*0.2);
-  const onset=nextSpeechOnset(samples,rate,Math.max(0,cur.start-0.05),spanEnd,floor);
-  if(!(onset<spanEnd-0.6))continue;
-  const keepForNext=Math.max(0.7,Math.min(nextNeed*1.05,(spanEnd-onset)*0.42));
-  let cut=Math.min(spanEnd-keepForNext,onset+need*1.15);
-  const quietAt=speechEndBeforeQuiet(samples,rate,onset+Math.max(0.7,need*0.5),Math.min(spanEnd-0.5,onset+need*1.4),floor);
-  if(quietAt>onset+0.6&&quietAt<=cut+0.35)cut=quietAt;
-  cut=roundTime(Math.max(cur.start+0.55,Math.min(cut,spanEnd-0.55)));
-  if(cut<=cur.end+0.15)continue;
-  if(j>i+1){
-   list.splice(i+1,j-i-1);
-   j=i+1;
-  }
-  if(i>0&&list[i-1])cur.start=Math.max(roundTime(list[i-1].end),roundTime(Math.min(cur.start,onset-0.05)));
-  else cur.start=roundTime(Math.min(cur.start,Math.max(0,onset-0.05)));
-  cur.end=cut;
-  next.start=cut;
-  const nextOnset=nextSpeechOnset(samples,rate,cut,next.end,floor);
-  if(nextOnset>cut+0.2&&nextOnset<next.end-0.35){
-   if(nextOnset-cut>=2){
-    list.splice(j,0,blankSentence(cut,nextOnset));
-    next.start=nextOnset;
-   }else{
-    const mid=roundTime(cut+(nextOnset-cut)/2);
-    cur.end=mid;
-    next.start=mid;
-   }
-  }
-  changed=true;
- }
- return changed;
-}
 function cutSentences(source,samples,sampleRate,duration){
- // Rebuild blanks and edges from the current speech lines. Used after Whisper
- // and again when opening a fresh, untouched recording.
+ // Same cutting path as before the long-silence reshape work: share gaps,
+ // carve long quiet runs, then refine prompts.
  const rate=sampleRate||16000;
  let next=(source||[]).filter(sentence=>sentence&&!sentence.blank&&String(sentence.text||'').trim()).map(sentence=>{
   const marked=markSentence({text:sentence.text,start:sentence.start,end:sentence.end,speaker:sentence.speaker});
@@ -2049,12 +1988,9 @@ function cutSentences(source,samples,sampleRate,duration){
   });
  }
  dropBlankThanks(next,samples,rate);
- repairPackedTiming(next,samples,rate);
  next=shareGaps(next,false);
  const carved=carveSilence(next,samples,rate);
  if(carved)next=carved;
- shareShortQuiets(next,samples,rate);
- repairPackedTiming(next,samples,rate);
  refinePrompts(next);
  return next;
 }
@@ -2184,79 +2120,6 @@ function carveSilence(list,samples,sampleRate){
   merged.push(sentence);
  });
  return merged;
-}
-function sampleRmsAt(samples,rate,time){
- const hop=Math.max(1,Math.round(rate*0.02));
- const index=Math.max(0,Math.min(samples.length-hop,Math.floor(Number(time)*rate)));
- let sum=0;
- for(let i=index;i<index+hop;i++)sum+=samples[i]*samples[i];
- return Math.sqrt(sum/hop);
-}
-function regionPeak(samples,rate,from,to){
- let peak=0;
- const start=Math.max(0,Number(from)||0);
- const stop=Math.max(start+0.05,Number(to)||start);
- for(let t=start;t<stop;t+=0.02){
-  const value=sampleRmsAt(samples,rate,t);
-  if(value>peak)peak=value;
- }
- return peak;
-}
-function speechEndBeforeQuiet(samples,rate,from,limit,floor){
- const cut=floor||Math.max(0.008,regionPeak(samples,rate,Math.max(0,from-0.4),Math.min(limit,from+4))*0.22);
- let t=Math.max(0,Number(from)||0);
- let quiet=0;
- let lastSpeech=t;
- const stop=Math.max(t,Number(limit)||t);
- while(t+0.02<stop){
-  if(sampleRmsAt(samples,rate,t)>=cut){
-   quiet=0;
-   lastSpeech=t+0.02;
-  }else{
-   quiet+=0.02;
-   if(quiet>=0.45)return roundTime(lastSpeech);
-  }
-  t+=0.02;
- }
- return roundTime(Math.min(stop,lastSpeech));
-}
-function nextSpeechOnset(samples,rate,from,limit,floor){
- let t=Math.max(0,Number(from)||0);
- const stop=Math.max(t,Number(limit)||t);
- while(t+0.02<stop){
-  if(sampleRmsAt(samples,rate,t)>=floor)return roundTime(t);
-  t+=0.02;
- }
- return roundTime(stop);
-}
-function shareShortQuiets(list,samples,sampleRate){
- // Short pauses between two speech lines are split evenly; do not dump all
- // of the quiet onto the following sentence.
- const rate=sampleRate||16000;
- if(!list||!samples||samples.length<rate)return false;
- let changed=false;
- for(let i=0;i<list.length-1;i++){
-  const lead=list[i];
-  const tail=list[i+1];
-  if(!lead||!tail||lead.blank||tail.blank)continue;
-  const spanEnd=Math.max(lead.end,tail.end);
-  const floor=Math.max(
-   0.008,
-   Math.max(regionPeak(samples,rate,lead.start,Math.min(lead.end,spanEnd)),regionPeak(samples,rate,tail.start,tail.end))*0.22
-  );
-  const leadSpeechEnd=speechEndBeforeQuiet(samples,rate,lead.start,spanEnd,floor);
-  const tailSpeechStart=nextSpeechOnset(samples,rate,Math.max(leadSpeechEnd,Math.min(tail.start,leadSpeechEnd)),tail.end,floor);
-  const gap=tailSpeechStart-leadSpeechEnd;
-  if(!(gap>=0.08&&gap<2))continue;
-  const mid=roundTime(leadSpeechEnd+gap/2);
-  if(mid<=lead.start+0.25||mid>=tail.end-0.25)continue;
-  if(Math.abs(lead.end-mid)>0.03||Math.abs(tail.start-mid)>0.03){
-   lead.end=mid;
-   tail.start=mid;
-   changed=true;
-  }
- }
- return changed;
 }
 function retightenSilencePadding(list){
  const PAD=0.2;
@@ -3896,12 +3759,9 @@ async function retranscribeSpan(index){
   built.forEach(item=>{
    if(!item.blank&&!item.prompt&&item.text.trim()&&speaker)item.speaker=speaker;
   });
-  repairPackedTiming(built,samples,16000);
   const spaced=shareGaps(built,true);
   const carved=carveSilence(spaced,samples,16000);
   const patch=carved||spaced;
-  shareShortQuiets(patch,samples,16000);
-  repairPackedTiming(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   touchManual();
