@@ -2206,20 +2206,39 @@ function mendBrokenSentences(list){
  }
  return changed;
 }
-function trimSpeechTails(list,samples,sampleRate){
+function nextSpeechOnset(samples,rate,from,limit,floor){
+ let t=Math.max(0,Number(from)||0);
+ const stop=Math.max(t,Number(limit)||t);
+ while(t+0.02<stop){
+  if(sampleRmsAt(samples,rate,t)>=floor)return roundTime(t);
+  t+=0.02;
+ }
+ return roundTime(stop);
+}
+function shareShortQuiets(list,samples,sampleRate){
+ // Short pauses between two speech lines are split evenly; do not dump all
+ // of the quiet onto the following sentence.
  const rate=sampleRate||16000;
  if(!list||!samples||samples.length<rate)return false;
  let changed=false;
- for(let i=0;i<list.length;i++){
-  const sentence=list[i];
-  if(!sentence||sentence.blank||sentence.end-sentence.start<1)continue;
-  const next=list[i+1];
-  const limit=next?Math.min(sentence.end,next.start):sentence.end;
-  const floor=Math.max(0.008,regionPeak(samples,rate,sentence.start,limit)*0.22);
-  const cut=speechEndBeforeQuiet(samples,rate,sentence.start,limit,floor);
-  if(cut<sentence.end-0.2&&cut>sentence.start+0.3){
-   sentence.end=cut;
-   if(next&&!next.blank&&Math.abs(next.start-limit)<0.08)next.start=cut;
+ for(let i=0;i<list.length-1;i++){
+  const lead=list[i];
+  const tail=list[i+1];
+  if(!lead||!tail||lead.blank||tail.blank)continue;
+  const spanEnd=Math.max(lead.end,tail.end);
+  const floor=Math.max(
+   0.008,
+   Math.max(regionPeak(samples,rate,lead.start,Math.min(lead.end,spanEnd)),regionPeak(samples,rate,tail.start,tail.end))*0.22
+  );
+  const leadSpeechEnd=speechEndBeforeQuiet(samples,rate,lead.start,spanEnd,floor);
+  const tailSpeechStart=nextSpeechOnset(samples,rate,Math.max(leadSpeechEnd,Math.min(tail.start,leadSpeechEnd)),tail.end,floor);
+  const gap=tailSpeechStart-leadSpeechEnd;
+  if(!(gap>=0.08&&gap<2))continue;
+  const mid=roundTime(leadSpeechEnd+gap/2);
+  if(mid<=lead.start+0.25||mid>=tail.end-0.25)continue;
+  if(Math.abs(lead.end-mid)>0.03||Math.abs(tail.start-mid)>0.03){
+   lead.end=mid;
+   tail.start=mid;
    changed=true;
   }
  }
@@ -3901,7 +3920,7 @@ async function retranscribeSpan(index){
   foldSilenceTails(patch,samples,16000);
   reshapeBlanks(patch,samples,16000);
   mendBrokenSentences(patch);
-  trimSpeechTails(patch,samples,16000);
+  shareShortQuiets(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   remember();
@@ -4029,7 +4048,7 @@ async function startJob(file){
   foldSilenceTails(sentences,samples,16000);
   reshapeBlanks(sentences,samples,16000);
   mendBrokenSentences(sentences);
-  trimSpeechTails(sentences,samples,16000);
+  shareShortQuiets(sentences,samples,16000);
   refinePrompts(sentences);
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
