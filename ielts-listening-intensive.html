@@ -1633,7 +1633,14 @@ async function openRecording(id,mode){
    const samples=await audioTo16k(audio.blob);
    if(mine!==job)return;
    sampleCache={id,samples};
-   sentences=cutSentences(sentences,samples,16000,duration||record.duration||0);
+   const decoded=sampleDuration(samples,16000);
+   sentences=cutSentences(sentences,samples,16000,decoded||duration||record.duration||0);
+   if(sentences.some(item=>item&&item.needsTranscript)){
+    setWork('Transcribing speech after long pauses…',null);
+    await fillTranscriptGaps(sentences,samples,16000,mine);
+    if(mine!==job)return;
+    refinePrompts(sentences);
+   }
    setWork('Marking speakers…',100);
    assignSpeakers(sentences,samples,16000);
    blankPass=1;
@@ -1967,9 +1974,14 @@ function clampSentences(duration){
 function blankSentence(start,end){
  return {text:'',start,end,blank:true,prompt:false};
 }
+function sampleDuration(samples,sampleRate){
+ const rate=sampleRate||16000;
+ if(!samples||!samples.length)return 0;
+ return samples.length/rate;
+}
 function cutSentences(source,samples,sampleRate,duration){
- // Same cutting path as before the long-silence reshape work: share gaps,
- // carve long quiet runs, then refine prompts.
+ // Cut on the decoded 16 kHz timeline: share gaps, carve long quiet runs,
+ // and never reuse one line's text on speech after a long pause.
  const rate=sampleRate||16000;
  let next=(source||[]).filter(sentence=>sentence&&!sentence.blank&&String(sentence.text||'').trim()).map(sentence=>{
   const marked=markSentence({text:sentence.text,start:sentence.start,end:sentence.end,speaker:sentence.speaker});
@@ -1980,7 +1992,7 @@ function cutSentences(source,samples,sampleRate,duration){
   return marked;
  });
  if(!next.length)return source||[];
- const limit=Number(duration)||0;
+ const limit=Number(duration)||sampleDuration(samples,rate)||0;
  if(limit>0){
   next.forEach(sentence=>{
    sentence.start=Math.min(sentence.start,Math.max(0,limit-0.25));
@@ -2092,17 +2104,40 @@ function carveSilence(list,samples,sampleRate){
   });
   if(sentence.end-cursor>=0.25)cuts.push({speech:true,start:cursor,end:sentence.end});
   else if(cuts.length)cuts[cuts.length-1].end=sentence.end;
+  // Short leftover speech after a long pause is usually bad timing, not a new
+  // line — fold it into the blank. Longer speech after a long pause needs its
+  // own transcript; do not steal words from the first line.
+  while(cuts.length>=2){
+   const last=cuts[cuts.length-1];
+   const prev=cuts[cuts.length-2];
+   if(last.speech&&!prev.speech&&prev.end-prev.start>=6&&last.end-last.start<2.5){
+    prev.end=last.end;
+    cuts.pop();
+    continue;
+   }
+   break;
+  }
   const speech=cuts.filter(cut=>cut.speech);
   if(!speech.length){out.push(blankSentence(sentence.start,sentence.end));changed=true;return}
   if(speech.length===1&&cuts.length===1){out.push(sentence);return}
-  const texts=speech.length===1?[sentence.text]:splitSilenceText(sentence.text,speech.map(cut=>cut.end-cut.start));
+  const longQuiet=cuts.some(cut=>!cut.speech&&cut.end-cut.start>=6);
+  const texts=speech.length===1
+   ?[sentence.text]
+   :(longQuiet?speech.map((_,index)=>index===0?sentence.text:''):splitSilenceText(sentence.text,speech.map(cut=>cut.end-cut.start)));
   let at=0;
   cuts.forEach(cut=>{
    const start=roundTime(cut.start);
    const end=roundTime(Math.max(cut.start+0.2,cut.end));
    if(!cut.speech){out.push(blankSentence(start,end));return}
    const text=texts[at++]||'';
-   if(!String(text).trim()){out.push(blankSentence(start,end));return}
+   if(!String(text).trim()){
+    if(longQuiet&&end-start>=1.2){
+     out.push({text:'',start,end,prompt:false,needsTranscript:true});
+     return;
+    }
+    out.push(blankSentence(start,end));
+    return;
+   }
    const marked=markSentence({text,start,end,speaker:sentence.speaker});
    marked.start=start;
    marked.end=end;
@@ -3716,6 +3751,46 @@ function clipSentences(chunks,origin,from,to,prev,next){
  built.forEach(sentence=>{sentence.start+=origin;sentence.end+=origin});
  return placeSentences(built,from,to,prev,next);
 }
+async function fillTranscriptGaps(list,samples,sampleRate,mine){
+ // Speech islands left after a long pause kept the wrong parent's text before;
+ // re-transcribe them on the decoded sample timeline.
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate)return false;
+ const pending=list.filter(item=>item&&item.needsTranscript&&!item.blank);
+ if(!pending.length)return false;
+ const transcriber=await loadTranscriber(onDownload);
+ let changed=false;
+ for(let i=0;i<list.length;i++){
+  if(mine!=null&&mine!==job)return changed;
+  const item=list[i];
+  if(!item||!item.needsTranscript||item.blank)continue;
+  const origin=Math.max(0,item.start-0.2);
+  const stop=Math.min(samples.length/rate,item.end+0.2);
+  const clip=samples.slice(Math.floor(origin*rate),Math.ceil(stop*rate));
+  if(clip.length<rate*0.2){
+   list[i]=blankSentence(item.start,item.end);
+   changed=true;
+   continue;
+  }
+  const options={return_timestamps:'word',chunk_length_s:28,stride_length_s:5};
+  if(activeModel===MODEL_TURBO){options.language='english';options.task='transcribe'}
+  const result=await transcriber(clip,options);
+  if(mine!=null&&mine!==job)return changed;
+  let built=sentencesFromWords(result&&result.chunks);
+  built.forEach(sentence=>{sentence.start+=origin;sentence.end+=origin});
+  built=placeSentences(built,item.start,item.end,list[i-1]||null,list[i+1]||null);
+  if(!built.length){
+   list[i]=blankSentence(item.start,item.end);
+   changed=true;
+   continue;
+  }
+  refinePrompts(built);
+  list.splice(i,1,...built);
+  changed=true;
+  i+=built.length-1;
+ }
+ return changed;
+}
 async function retranscribeSpan(index){
  const sentence=sentences[index];
  if(!sentence)return;
@@ -3762,6 +3837,8 @@ async function retranscribeSpan(index){
   const spaced=shareGaps(built,true);
   const carved=carveSilence(spaced,samples,16000);
   const patch=carved||spaced;
+  if(patch.some(item=>item&&item.needsTranscript))await fillTranscriptGaps(patch,samples,16000,mine);
+  if(mine!==job)return;
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   touchManual();
@@ -3883,11 +3960,19 @@ async function startJob(file){
   if(mine!==job)return;
   transcribeMs=performance.now()-started;
   setWork('Splitting into sentences…',100);
+  const decoded=sampleDuration(samples,16000);
+  const cutDur=decoded||duration;
   const built=sentencesFromWords(result&&result.chunks);
-  sentences=built.length?built:(result&&result.text? [markSentence({text:cleanText(result.text),start:0,end:duration})] : []);
+  sentences=built.length?built:(result&&result.text? [markSentence({text:cleanText(result.text),start:0,end:cutDur})] : []);
   if(!built.length)refinePrompts(sentences);
-  clampSentences(duration);
-  sentences=cutSentences(sentences,samples,16000,duration);
+  clampSentences(cutDur);
+  sentences=cutSentences(sentences,samples,16000,cutDur);
+  if(sentences.some(item=>item&&item.needsTranscript)){
+   setWork('Transcribing speech after long pauses…',null);
+   await fillTranscriptGaps(sentences,samples,16000,mine);
+   if(mine!==job)return;
+   refinePrompts(sentences);
+  }
   blankPass=1;
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
@@ -3895,7 +3980,7 @@ async function startJob(file){
   assignSpeakers(sentences,samples,16000);
   try{
    const name=stem(file);
-   currentId=await createRecording(file,name,duration,transcribeMs);
+   currentId=await createRecording(file,name,cutDur,transcribeMs);
    sampleCache.id=currentId;
    playedMs=0;
    playMark=null;
