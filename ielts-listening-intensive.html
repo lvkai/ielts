@@ -1937,13 +1937,25 @@ function clampSentences(duration){
 function blankSentence(start,end){
  return {text:'',start,end,blank:true,prompt:false};
 }
-function shareGaps(list,keepEdges){
+function gapMostlyQuiet(samples,rate,from,to){
+ if(!(to>from+1.2)||!samples)return true;
+ let quiet=0,loud=0,n=0;
+ for(let t=from;t<to;t+=0.05){
+  const value=sampleRmsAt(samples,rate,t);
+  n++;
+  if(value<0.02)quiet++;
+  if(value>=0.045)loud++;
+ }
+ return n>0&&quiet/n>=0.62&&loud/n<=0.22;
+}
+function shareGaps(list,keepEdges,samples,sampleRate){
+ const rate=sampleRate||16000;
  const out=[];
  list.forEach(sentence=>{
   const prev=out.length?out[out.length-1]:null;
   if(prev){
    const gap=sentence.start-prev.end;
-   if(gap>=2)out.push(blankSentence(prev.end,sentence.start));
+   if(gap>=2&&gapMostlyQuiet(samples,rate,prev.end,sentence.start))out.push(blankSentence(prev.end,sentence.start));
    else if(gap){
     const mid=roundTime(prev.end+gap/2);
     prev.end=mid;
@@ -1956,7 +1968,11 @@ function shareGaps(list,keepEdges){
  const first=out[0];
  if(first&&!first.blank&&first.start>0){
   if(first.start<2)first.start=0;
-  else out.unshift(blankSentence(0,first.start));
+  else if(gapMostlyQuiet(samples,rate,0,first.start))out.unshift(blankSentence(0,first.start));
+  else{
+   const mid=roundTime(first.start/2);
+   first.start=mid;
+  }
  }
  return out;
 }
@@ -2144,9 +2160,10 @@ function speechEndBeforeQuiet(samples,rate,from,limit,floor){
  return roundTime(Math.min(stop,lastSpeech));
 }
 function reshapeBlanks(list,samples,sampleRate){
- // Keep only the longest real quiet run as Blank; give speech on either side
- // back to the neighboring lines.
+ // Keep the longest quiet run as Blank. Neighbors may absorb only a short edge
+ // bleed so subtitle text stays aligned with its own speech.
  const rate=sampleRate||16000;
+ const maxBleed=0.55;
  if(!list||!samples||samples.length<rate)return false;
  let changed=false;
  for(let i=0;i<list.length;i++){
@@ -2158,8 +2175,9 @@ function reshapeBlanks(list,samples,sampleRate){
   const runs=findQuietRuns(samples,rate,blank.start,blank.end,floor,1.5);
   if(!runs.length){
    if(prev&&!prev.blank&&next&&!next.blank){
-    prev.end=roundTime(blank.end);
-    next.start=roundTime(blank.end);
+    const mid=roundTime(prev.end+(next.start-prev.end)/2);
+    prev.end=mid;
+    next.start=mid;
     list.splice(i,1);
     changed=true;
     i--;
@@ -2168,22 +2186,31 @@ function reshapeBlanks(list,samples,sampleRate){
   }
   let best=runs[0];
   runs.forEach(run=>{if(run.end-run.start>best.end-best.start)best=run});
-  const start=roundTime(best.start);
-  const end=roundTime(best.end);
-  if(end-start<1.2)continue;
-  if(prev&&!prev.blank&&start>blank.start+0.04){
-   prev.end=start;
+  const quietStart=roundTime(best.start);
+  const quietEnd=roundTime(best.end);
+  if(quietEnd-quietStart<1.2)continue;
+  const oldStart=blank.start;
+  const oldEnd=blank.end;
+  if(prev&&!prev.blank&&quietStart>prev.end+0.04&&quietStart<=prev.end+maxBleed){
+   prev.end=quietStart;
    changed=true;
   }
-  if(next&&!next.blank&&end<blank.end-0.04){
-   next.start=end;
+  if(next&&!next.blank&&quietEnd<next.start-0.04&&quietEnd>=next.start-maxBleed){
+   next.start=quietEnd;
    changed=true;
   }
-  if(Math.abs(blank.start-start)>0.04||Math.abs(blank.end-end)>0.04){
-   blank.start=start;
-   blank.end=end;
+  blank.start=quietStart;
+  blank.end=quietEnd;
+  if(prev&&!prev.blank&&blank.start>prev.end+0.08){
+   list.splice(i,0,blankSentence(prev.end,blank.start));
+   i++;
    changed=true;
   }
+  if(next&&!next.blank&&next.start>blank.end+0.08){
+   list.splice(i+1,0,blankSentence(blank.end,next.start));
+   changed=true;
+  }
+  if(Math.abs(oldStart-blank.start)>0.04||Math.abs(oldEnd-blank.end)>0.04)changed=true;
  }
  return changed;
 }
@@ -4042,7 +4069,7 @@ async function startJob(file){
   clampSentences(duration);
   dropBlankThanks(sentences,samples,16000);
   blankPass=1;
-  sentences=shareGaps(sentences);
+  sentences=shareGaps(sentences,false,samples,16000);
   const carved=carveSilence(sentences,samples,16000);
   if(carved)sentences=carved;
   foldSilenceTails(sentences,samples,16000);
