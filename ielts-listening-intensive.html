@@ -3254,7 +3254,7 @@ function playSegment(from,to,token,onReady,onEnd){
      if(token!==loopToken)return;
      if(scrubbing||paused){loopTimer=setTimeout(tick,paused?80:40);return}
      paintFileBar();
-     if(audio.ended||audio.currentTime>=end){cutTrack(audio);onEnd&&onEnd();return}
+     if(audio.ended||audio.currentTime>=end){cutTrack(audio);stopPlayClock();onEnd&&onEnd();return}
      loopTimer=setTimeout(tick,16);
     };
     tick();
@@ -3272,11 +3272,13 @@ function pauseSegment(){
  const at=bufferTime();
  if(at==null){
   cutTrack(el('track'));
+  stopPlayClock();
   return;
  }
  playSeg.pauseAt=at;
  stopPlaySource();
  cutTrack(el('track'));
+ stopPlayClock();
 }
 function loopSentence(sentence,startAt,index){
  const token=++loopToken;
@@ -3759,11 +3761,6 @@ function renderPlayer(){
  }
  paintPlayerButton();
 }
-function atPlayerEnd(){
- const sentence=sentences[cursor];
- if(!sentence)return true;
- return mediaTime()>=playbackBounds(sentence).to;
-}
 function nextPlayerIndex(from,dir){
  if(!sentences.length)return from;
  const step=dir<0?-1:1;
@@ -3775,16 +3772,38 @@ function nextPlayerIndex(from,dir){
  }
  return from;
 }
+function nextPlayerIndexNoWrap(from){
+ if(!sentences.length)return from;
+ const skip=playerSkipBlanks();
+ for(let i=from+1;i<sentences.length;i++){
+  if(!skip||!sentences[i].blank)return i;
+ }
+ return from;
+}
+function stopPlayerRun(){
+ playerRun=false;
+ clearPlayerGap();
+ stopPlaySource();
+ cutTrack(el('track'));
+ stopPlayClock();
+ paintPlayerButton();
+ paintFileBar();
+}
 function advancePlayer(token){
  if(token!==loopToken||phase!=='player'||!playerRun)return;
  stopPlaySource();
  cutTrack(el('track'));
+ stopPlayClock();
  const sentence=sentences[cursor];
  const again=!!sentence&&!sentence.prompt&&!sentence.blank&&playerPass<playerRepeatCount();
+ if(!again&&nextPlayerIndexNoWrap(cursor)===cursor){
+  stopPlayerRun();
+  return;
+ }
  const go=()=>{
   if(token!==loopToken||phase!=='player'||!playerRun)return;
   if(again)playPlayerLine(cursor,undefined,playerPass+1);
-  else playPlayerLine(nextPlayerIndex(cursor,1));
+  else playPlayerLine(nextPlayerIndexNoWrap(cursor));
  };
  const wait=playerGapSeconds();
  if(wait<=0){go();return}
