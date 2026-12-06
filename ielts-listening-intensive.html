@@ -1967,17 +1967,6 @@ function clampSentences(duration){
 function blankSentence(start,end){
  return {text:'',start,end,blank:true,prompt:false};
 }
-function gapMostlyQuiet(samples,rate,from,to){
- if(!(to>from+0.2)||!samples)return true;
- let quiet=0,loud=0,n=0;
- for(let t=from;t<to;t+=0.05){
-  const value=sampleRmsAt(samples,rate,t);
-  n++;
-  if(value<0.02)quiet++;
-  if(value>=0.045)loud++;
- }
- return n>0&&quiet/n>=0.62&&loud/n<=0.22;
-}
 function wordCount(text){
  return String(text||'').split(/\s+/).filter(Boolean).length;
 }
@@ -1989,36 +1978,6 @@ function isPackedSentence(sentence){
  const words=wordCount(sentence.text);
  const dur=sentence.end-sentence.start;
  return words>=5&&dur<Math.max(0.55,words*0.155);
-}
-function clipSpeechEdges(list,samples,sampleRate){
- // Pull Whisper padding off speech lines so real pauses show up as gaps.
- // Do not touch packed lines — their Whisper times are wrong and trimming
- // would leave long text on a tiny quiet sliver.
- const rate=sampleRate||16000;
- if(!list||!samples||samples.length<rate)return false;
- let changed=false;
- for(let i=0;i<list.length;i++){
-  const sentence=list[i];
-  if(!sentence||sentence.blank||sentence.end-sentence.start<0.7)continue;
-  if(isPackedSentence(sentence))continue;
-  const floor=Math.max(0.008,regionPeak(samples,rate,sentence.start,sentence.end)*0.22);
-  const onset=nextSpeechOnset(samples,rate,sentence.start,sentence.end,floor);
-  const finish=speechEndBeforeQuiet(samples,rate,Math.max(sentence.start,onset),sentence.end,floor);
-  let start=roundTime(Math.max(sentence.start,onset-0.08));
-  let end=roundTime(Math.min(sentence.end,finish+0.08));
-  if(end-start<0.35)continue;
-  const prev=list[i-1];
-  const next=list[i+1];
-  if(prev)start=Math.max(start,roundTime(prev.end));
-  if(next)end=Math.min(end,roundTime(next.start));
-  if(end-start<0.35)continue;
-  if(Math.abs(start-sentence.start)>0.05||Math.abs(end-sentence.end)>0.05){
-   sentence.start=start;
-   sentence.end=end;
-   changed=true;
-  }
- }
- return changed;
 }
 function repairPackedTiming(list,samples,sampleRate){
  // Whisper sometimes crams a full sentence into a ~0.3s quiet stamp. Borrow
@@ -2091,29 +2050,22 @@ function cutSentences(source,samples,sampleRate,duration){
  }
  dropBlankThanks(next,samples,rate);
  repairPackedTiming(next,samples,rate);
- clipSpeechEdges(next,samples,rate);
- next=shareGaps(next,false,samples,rate);
+ next=shareGaps(next,false);
  const carved=carveSilence(next,samples,rate);
  if(carved)next=carved;
- foldSilenceTails(next,samples,rate);
- reshapeBlanks(next,samples,rate);
- mendBrokenSentences(next);
  shareShortQuiets(next,samples,rate);
  repairPackedTiming(next,samples,rate);
  refinePrompts(next);
  return next;
 }
-function shareGaps(list,keepEdges,samples,sampleRate){
- // Long gaps stay as Blank (quiet or music). Never fold that audio into nearby
- // subtitle lines — that is what made text and cuts drift apart.
- const rate=sampleRate||16000;
+function shareGaps(list,keepEdges){
  const out=[];
  list.forEach(sentence=>{
   const prev=out.length?out[out.length-1]:null;
   if(prev){
    const gap=sentence.start-prev.end;
    if(gap>=2)out.push(blankSentence(prev.end,sentence.start));
-   else if(gap>0){
+   else if(gap){
     const mid=roundTime(prev.end+gap/2);
     prev.end=mid;
     sentence.start=mid;
@@ -2124,42 +2076,25 @@ function shareGaps(list,keepEdges,samples,sampleRate){
  if(keepEdges)return out;
  const first=out[0];
  if(first&&!first.blank&&first.start>0){
-  if(first.start>=2)out.unshift(blankSentence(0,first.start));
-  else if(gapMostlyQuiet(samples,rate,0,first.start))first.start=0;
+  if(first.start<2)first.start=0;
+  else out.unshift(blankSentence(0,first.start));
  }
  return out;
 }
 function splitSilenceText(text,weights){
  const words=String(text||'').split(/\s+/).filter(Boolean);
  if(words.length<2)return weights.map((_,index)=>index===0?words.join(' '):'');
- if(weights.length<=1)return [words.join(' ')];
  const total=weights.reduce((sum,weight)=>sum+weight,0)||1;
- const cuts=[];
- let acc=0;
- for(let part=0;part<weights.length-1;part++){
-  acc+=weights[part];
-  const ideal=Math.round(acc/total*words.length);
-  let best=ideal;
-  for(let distance=0;distance<=8;distance++){
-   let found=false;
-   for(const at of [ideal-distance,ideal+distance]){
-    if(at<1||at>=words.length)continue;
-    if(endsSentence(words[at-1])){best=at;found=true;break}
-   }
-   if(found)break;
-  }
-  const prev=cuts.length?cuts[cuts.length-1]:0;
-  const remain=weights.length-1-part;
-  best=Math.max(prev+1,Math.min(words.length-remain,best));
-  cuts.push(best);
- }
- cuts.push(words.length);
+ const counts=weights.map(weight=>Math.max(0,Math.round(weight/total*words.length)));
+ counts[counts.length-1]+=words.length-counts.reduce((sum,count)=>sum+count,0);
  const parts=[];
  let at=0;
- cuts.forEach(cut=>{
-  parts.push(words.slice(at,cut).join(' '));
-  at=cut;
- });
+ for(let i=0;i<counts.length;i++){
+  const n=Math.max(0,counts[i]);
+  parts.push(words.slice(at,at+n).join(' '));
+  at+=n;
+ }
+ if(at<words.length&&parts.length)parts[parts.length-1]=(parts[parts.length-1]+' '+words.slice(at).join(' ')).trim();
  return parts;
 }
 function carveSilence(list,samples,sampleRate){
@@ -2221,18 +2156,6 @@ function carveSilence(list,samples,sampleRate){
   });
   if(sentence.end-cursor>=0.25)cuts.push({speech:true,start:cursor,end:sentence.end});
   else if(cuts.length)cuts[cuts.length-1].end=sentence.end;
-  // A short burst after a long silence is usually the same sentence's leftover
-  // timing, not a new line — fold it into the blank and keep all text earlier.
-  while(cuts.length>=2){
-   const last=cuts[cuts.length-1];
-   const prev=cuts[cuts.length-2];
-   if(last.speech&&!prev.speech&&prev.end-prev.start>=6&&last.end-last.start<2.5){
-    prev.end=last.end;
-    cuts.pop();
-    continue;
-   }
-   break;
-  }
   const speech=cuts.filter(cut=>cut.speech);
   if(!speech.length){out.push(blankSentence(sentence.start,sentence.end));changed=true;return}
   if(speech.length===1&&cuts.length===1){out.push(sentence);return}
@@ -2260,16 +2183,7 @@ function carveSilence(list,samples,sampleRate){
   if(prev&&prev.blank&&sentence.blank&&sentence.start-prev.end<0.35){prev.end=sentence.end;return}
   merged.push(sentence);
  });
- foldSilenceTails(merged);
  return merged;
-}
-function isContinuationTail(lead,tail){
- const a=String(lead||'').trim();
- const b=String(tail||'').trim();
- if(!a||!b)return false;
- if(/^[a-z0-9(]/.test(b))return true;
- if(!/[.!?…]["')\]]*$/.test(a))return true;
- return false;
 }
 function sampleRmsAt(samples,rate,time){
  const hop=Math.max(1,Math.round(rate*0.02));
@@ -2288,29 +2202,6 @@ function regionPeak(samples,rate,from,to){
  }
  return peak;
 }
-function neighborSpeechFloor(samples,rate,list,blankIndex){
- const prev=list[blankIndex-1];
- const next=list[blankIndex+1];
- let peak=0;
- if(prev&&!prev.blank)peak=Math.max(peak,regionPeak(samples,rate,prev.start,prev.end));
- if(next&&!next.blank)peak=Math.max(peak,regionPeak(samples,rate,next.start,next.end));
- if(peak<0.008)peak=regionPeak(samples,rate,list[blankIndex].start,list[blankIndex].end);
- return Math.max(0.008,peak*0.22);
-}
-function findQuietRuns(samples,rate,from,to,floor,minDur){
- const runs=[];
- let run=null;
- for(let t=from;t<to;t+=0.02){
-  if(sampleRmsAt(samples,rate,t)<floor){
-   if(run==null)run=t;
-  }else if(run!=null){
-   if(t-run>=minDur)runs.push({start:run,end:t});
-   run=null;
-  }
- }
- if(run!=null&&to-run>=minDur)runs.push({start:run,end:to});
- return runs;
-}
 function speechEndBeforeQuiet(samples,rate,from,limit,floor){
  const cut=floor||Math.max(0.008,regionPeak(samples,rate,Math.max(0,from-0.4),Math.min(limit,from+4))*0.22);
  let t=Math.max(0,Number(from)||0);
@@ -2328,70 +2219,6 @@ function speechEndBeforeQuiet(samples,rate,from,limit,floor){
   t+=0.02;
  }
  return roundTime(Math.min(stop,lastSpeech));
-}
-function reshapeBlanks(list,samples,sampleRate){
- // Shrink blanks onto the longest quiet run. Keep music/untranscribed stretches
- // as blanks too — never dump them onto neighboring subtitle lines.
- const rate=sampleRate||16000;
- const maxBleed=0.45;
- if(!list||!samples||samples.length<rate)return false;
- let changed=false;
- for(let i=0;i<list.length;i++){
-  const blank=list[i];
-  if(!blank||!blank.blank||blank.end-blank.start<1.5)continue;
-  const prev=list[i-1];
-  const next=list[i+1];
-  const floor=neighborSpeechFloor(samples,rate,list,i);
-  const runs=findQuietRuns(samples,rate,blank.start,blank.end,floor,1.5);
-  if(!runs.length)continue;
-  let best=runs[0];
-  runs.forEach(run=>{if(run.end-run.start>best.end-best.start)best=run});
-  const quietStart=roundTime(best.start);
-  const quietEnd=roundTime(best.end);
-  if(quietEnd-quietStart<1.2)continue;
-  const oldStart=blank.start;
-  const oldEnd=blank.end;
-  if(prev&&!prev.blank&&quietStart>prev.end+0.04&&quietStart<=prev.end+maxBleed){
-   prev.end=quietStart;
-   changed=true;
-  }
-  if(next&&!next.blank&&quietEnd<next.start-0.04&&quietEnd>=next.start-maxBleed){
-   next.start=quietEnd;
-   changed=true;
-  }
-  blank.start=quietStart;
-  blank.end=quietEnd;
-  if(prev&&!prev.blank&&blank.start>prev.end+0.08){
-   list.splice(i,0,blankSentence(prev.end,blank.start));
-   i++;
-   changed=true;
-  }
-  if(next&&!next.blank&&next.start>blank.end+0.08){
-   list.splice(i+1,0,blankSentence(blank.end,next.start));
-   changed=true;
-  }
-  if(Math.abs(oldStart-blank.start)>0.04||Math.abs(oldEnd-blank.end)>0.04)changed=true;
- }
- return changed;
-}
-function mendBrokenSentences(list){
- if(!list||list.length<2)return false;
- let changed=false;
- for(let i=0;i<list.length-1;){
-  const lead=list[i];
-  const tail=list[i+1];
-  if(!lead||!tail||lead.blank||tail.blank){i++;continue}
-  const gap=tail.start-lead.end;
-  if(gap>0.35||!isContinuationTail(lead.text,tail.text)){i++;continue}
-  lead.text=cleanText(String(lead.text||'')+' '+String(tail.text||''));
-  lead.end=tail.end;
-  if(lead.prompt||tail.prompt){lead.prompt=true;delete lead.speaker}
-  else if(tail.speaker&&!lead.speaker)lead.speaker=tail.speaker;
-  if(tail.flag)lead.flag=true;
-  list.splice(i+1,1);
-  changed=true;
- }
- return changed;
 }
 function nextSpeechOnset(samples,rate,from,limit,floor){
  let t=Math.max(0,Number(from)||0);
@@ -2428,47 +2255,6 @@ function shareShortQuiets(list,samples,sampleRate){
    tail.start=mid;
    changed=true;
   }
- }
- return changed;
-}
-function foldSilenceTails(list,samples,sampleRate){
- if(!list||!list.length)return false;
- const rate=sampleRate||16000;
- let changed=false;
- for(let i=0;i<list.length-2;){
-  const lead=list[i];
-  const blank=list[i+1];
-  const tail=list[i+2];
-  if(!lead||lead.blank||!blank||!blank.blank||!tail||tail.blank){i++;continue}
-  if(blank.end-blank.start<2){i++;continue}
-  const words=String(tail.text||'').split(/\s+/).filter(Boolean).length;
-  if(!((tail.end-tail.start)<=2.5||words<=8)){i++;continue}
-  if(!isContinuationTail(lead.text,tail.text)){i++;continue}
-  lead.text=cleanText(String(lead.text||'')+' '+String(tail.text||''));
-  if(lead.prompt||tail.prompt){lead.prompt=true;delete lead.speaker}
-  if(tail.flag)lead.flag=true;
-  // Keep spoken audio with the lead when it continues right after the lead.
-  // Do not swallow that speech into the blank.
-  let speechEnd=lead.end;
-  if(samples&&samples.length>=rate){
-   const floor=neighborSpeechFloor(samples,rate,list,i+1);
-   speechEnd=speechEndBeforeQuiet(samples,rate,lead.end,Math.max(blank.end,tail.end),floor);
-  }
-  lead.end=roundTime(Math.max(lead.end,Math.min(speechEnd,tail.start)));
-  blank.start=lead.end;
-  blank.end=Math.max(blank.end,tail.end);
-  list.splice(i+2,1);
-  changed=true;
- }
- for(let i=0;i<list.length-1;){
-  const a=list[i],b=list[i+1];
-  if(a&&b&&a.blank&&b.blank&&b.start-a.end<=0.35){
-   a.end=b.end;
-   list.splice(i+1,1);
-   changed=true;
-   continue;
-  }
-  i++;
  }
  return changed;
 }
@@ -4111,13 +3897,9 @@ async function retranscribeSpan(index){
    if(!item.blank&&!item.prompt&&item.text.trim()&&speaker)item.speaker=speaker;
   });
   repairPackedTiming(built,samples,16000);
-  clipSpeechEdges(built,samples,16000);
-  const spaced=shareGaps(built,true,samples,16000);
+  const spaced=shareGaps(built,true);
   const carved=carveSilence(spaced,samples,16000);
   const patch=carved||spaced;
-  foldSilenceTails(patch,samples,16000);
-  reshapeBlanks(patch,samples,16000);
-  mendBrokenSentences(patch);
   shareShortQuiets(patch,samples,16000);
   repairPackedTiming(patch,samples,16000);
   refinePrompts(patch);
