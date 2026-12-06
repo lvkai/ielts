@@ -883,6 +883,7 @@ let cursor=0;
 let draftCursor=-1;
 let loopToken=0;
 let loopTimer=0;
+let seekGen=0;
 let moving=false;
 let paused=false;
 let playbackLive=false;
@@ -1810,6 +1811,7 @@ function cutTrack(audio){
 function stopAudio(){
  playerRun=false;
  loopToken++;
+ seekGen++;
  clearTimeout(loopTimer);
  clearPlayerGap();
  previewIndex=-1;
@@ -2571,18 +2573,34 @@ function previewSentence(index){
  const token=loopToken;
  const audio=el('track');
  const {from,to}=playbackBounds(sentence,index);
+ loopFrom=from;
+ loopTo=to;
  let armed=false;
  let finished=false;
+ let hardStopAt=0;
+ const finish=()=>{
+  if(finished||token!==loopToken)return;
+  finished=true;
+  clearTimeout(loopTimer);
+  endSegment(audio,to);
+  previewIndex=-1;
+  stopPlayClock();
+  paintPreview();
+  paintFileBar();
+ };
  seekAndPlay(audio,from,token,ok=>{
   if(token!==loopToken)return;
   if(!ok){stopAudio();return}
+  const speed=Math.max(0.5,rate());
+  const remain=Math.max(0,to-(audio.currentTime||from));
+  hardStopAt=performance.now()+remain/speed*1000+60;
   armed=true;
  });
  const watch=()=>{
   if(token!==loopToken||finished)return;
   if(!armed||scrubbing){loopTimer=setTimeout(watch,40);return}
-  if(audio.ended||audio.currentTime>=to-0.03){finished=true;cutTrack(audio);previewIndex=-1;stopPlayClock();paintPreview();paintFileBar();return}
-  loopTimer=setTimeout(watch,20);
+  if(segmentPastEnd(audio,to,hardStopAt)){finish();return}
+  loopTimer=setTimeout(watch,16);
  };
  watch();
 }
@@ -2716,26 +2734,47 @@ function playbackBounds(sentence,index){
  if(to<from)to=from;
  return {from,to};
 }
+function endSegment(audio,to){
+ if(!audio)return;
+ cutTrack(audio);
+ const edge=Number(to);
+ if(Number.isFinite(edge)){
+  try{audio.currentTime=Math.max(0,edge)}
+  catch(_){}
+ }
+}
+function segmentPastEnd(audio,to,hardStopAt){
+ if(!audio)return true;
+ if(audio.ended)return true;
+ if(Number.isFinite(to)&&audio.currentTime>=to-0.02)return true;
+ if(hardStopAt&&performance.now()>=hardStopAt)return true;
+ return false;
+}
 function seekAndPlay(audio,from,token,onReady){
  cutTrack(audio);
  audio.playbackRate=rate();
  if('preservesPitch' in audio)audio.preservesPitch=true;
  const target=Math.max(0,Number(from)||0);
+ const gen=++seekGen;
  const start=()=>{
-  if(token!==loopToken)return;
+  if(gen!==seekGen||token!==loopToken)return;
   armTrack(audio);
   audio.play().then(()=>{
-   if(token!==loopToken||paused){cutTrack(audio);return}
+   if(gen!==seekGen||token!==loopToken||paused){cutTrack(audio);return}
    onReady(true);
   }).catch(()=>{
    cutTrack(audio);
-   if(token!==loopToken)return;
+   if(gen!==seekGen||token!==loopToken)return;
    onReady(false);
   });
  };
- if(Math.abs(audio.currentTime-target)<=0.05)start();
+ if(Math.abs((audio.currentTime||0)-target)<=0.05)start();
  else{
-  const resume=()=>{audio.removeEventListener('seeked',resume);start()};
+  const resume=()=>{
+   audio.removeEventListener('seeked',resume);
+   if(gen!==seekGen)return;
+   start();
+  };
   audio.addEventListener('seeked',resume);
   try{audio.currentTime=target}
   catch(_){start()}
@@ -2754,7 +2793,7 @@ function loopSentence(sentence,startAt,index){
  let armed=false;
  let plays=0;
  let again=false;
- const arm=()=>{armed=true};
+ let hardStopAt=0;
  if(!paused){playbackLive=true;paintTransport()}
  dictatePass=1;
  paintPracticeCount();
@@ -2764,22 +2803,30 @@ function loopSentence(sentence,startAt,index){
   again=true;
   const target=opened?from:first;
   opened=true;
-  seekAndPlay(audio,target,token,ok=>{if(token!==loopToken)return;if(ok)arm();else{playbackLive=false;paintTransport();el('feedback').textContent='Press play to hear this sentence.'}});
+  hardStopAt=0;
+  seekAndPlay(audio,target,token,ok=>{
+   if(token!==loopToken)return;
+   if(!ok){playbackLive=false;paintTransport();el('feedback').textContent='Press play to hear this sentence.';return}
+   const speed=Math.max(0.5,rate());
+   const remain=Math.max(0,to-(audio.currentTime||target));
+   hardStopAt=performance.now()+remain/speed*1000+60;
+   armed=true;
+  });
  };
  const watch=()=>{
   if(token!==loopToken)return;
   if(paused||!armed||scrubbing){loopTimer=setTimeout(watch,paused?80:40);return}
   paintFileBar();
-  if(audio.currentTime>=to-0.03){
+  if(segmentPastEnd(audio,to,hardStopAt)){
    armed=false;
    plays++;
    if(plays>=repeatLimit()){playbackLive=false;betweenRepeats=false}
    else betweenRepeats=true;
-   cutTrack(audio);
+   endSegment(audio,to);
    paintTransport();
    if(!playbackLive)return;
    loopTimer=setTimeout(()=>{if(token!==loopToken)return;if(paused){watch();return}play();watch()},repeatGapMs());
-  }else loopTimer=setTimeout(watch,20);
+  }else loopTimer=setTimeout(watch,16);
  };
  play();
  watch();
@@ -2795,25 +2842,29 @@ function playOnce(sentence,done,startAt,index){
  const first=Number.isFinite(startAt)?Math.min(to-0.08,Math.max(from,startAt)):from;
  let armed=false;
  let finished=false;
+ let hardStopAt=0;
  if(!paused){playbackLive=true;paintTransport()}
  seekAndPlay(audio,first,token,ok=>{
   if(token!==loopToken)return;
-  if(!ok){playbackLive=false;paintTransport()}
-  else armed=true;
+  if(!ok){playbackLive=false;paintTransport();return}
+  const speed=Math.max(0.5,rate());
+  const remain=Math.max(0,to-(audio.currentTime||first));
+  hardStopAt=performance.now()+remain/speed*1000+60;
+  armed=true;
  });
  const watch=()=>{
   if(token!==loopToken||finished)return;
   if(paused||!armed||scrubbing){loopTimer=setTimeout(watch,paused?80:40);return}
   paintFileBar();
-  if(audio.ended||audio.currentTime>=to-0.03){
+  if(segmentPastEnd(audio,to,hardStopAt)){
    finished=true;
    playbackLive=false;
-   cutTrack(audio);
+   endSegment(audio,to);
    paintTransport();
    done();
    return;
   }
-  loopTimer=setTimeout(watch,20);
+  loopTimer=setTimeout(watch,16);
  };
  watch();
 }
@@ -3244,9 +3295,9 @@ function renderPlayer(){
 function atPlayerEnd(){
  const sentence=sentences[cursor];
  if(!sentence)return true;
- return el('track').currentTime>=playbackBounds(sentence,cursor).to-0.03;
+ return el('track').currentTime>=playbackBounds(sentence,cursor).to-0.02;
 }
-function watchPlayer(token){
+function watchPlayer(token,hardStopAt){
  const step=()=>{
   if(token!==loopToken||phase!=='player'||!playerRun)return;
   if(el('track').paused||scrubbing){loopTimer=setTimeout(step,40);return}
@@ -3254,12 +3305,12 @@ function watchPlayer(token){
   const sentence=sentences[cursor];
   if(!sentence)return;
   const to=playbackBounds(sentence,cursor).to;
-  if(el('track').ended||el('track').currentTime>=to-0.03){
-   cutTrack(el('track'));
+  if(segmentPastEnd(el('track'),to,hardStopAt)){
+   endSegment(el('track'),to);
    advancePlayer(token);
    return;
   }
-  loopTimer=setTimeout(step,20);
+  loopTimer=setTimeout(step,16);
  };
  step();
 }
@@ -3309,15 +3360,20 @@ function playPlayerLine(index,startAt,pass){
  if(!sentence){playerRun=false;renderPlayer();return}
  if(sentence.blank&&playerSkipBlanks()){playerRun=false;renderPlayer();return}
  const bounds=playbackBounds(sentence,cursor);
+ loopFrom=bounds.from;
+ loopTo=bounds.to;
  const first=Number.isFinite(startAt)?Math.min(bounds.to-0.08,Math.max(bounds.from,startAt)):bounds.from;
  playerRun=true;
  renderPlayer();
  const audio=el('track');
  seekAndPlay(audio,first,token,ok=>{
   if(token!==loopToken||!playerRun){cutTrack(audio);return}
-  if(!ok)playerRun=false;
+  if(!ok){playerRun=false;paintPlayerButton();return}
+  const speed=Math.max(0.5,rate());
+  const remain=Math.max(0,bounds.to-(audio.currentTime||first));
+  const hardStopAt=performance.now()+remain/speed*1000+60;
   paintPlayerButton();
-  if(ok)watchPlayer(token);
+  watchPlayer(token,hardStopAt);
  });
 }
 function togglePlayer(){
@@ -3338,7 +3394,11 @@ function togglePlayer(){
   resetPause();
   armTrack(audio);
   audio.playbackRate=rate();
-  audio.play().then(()=>{if(token!==loopToken)return;paintPlayerButton();watchPlayer(token)}).catch(()=>{playerRun=false;paintPlayerButton()});
+  const to=playbackBounds(sentences[cursor],cursor).to;
+  const speed=Math.max(0.5,rate());
+  const remain=Math.max(0,to-(audio.currentTime||0));
+  const hardStopAt=performance.now()+remain/speed*1000+60;
+  audio.play().then(()=>{if(token!==loopToken)return;paintPlayerButton();watchPlayer(token,hardStopAt)}).catch(()=>{playerRun=false;paintPlayerButton()});
   return;
  }
  playPlayerLine(cursor);
