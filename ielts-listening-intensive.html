@@ -250,6 +250,7 @@ const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const MODEL_TURBO='onnx-community/whisper-large-v3-turbo_timestamped';
 const MODEL_BASE='onnx-community/whisper-base.en_timestamped';
 const ANALYSIS=2;
+const RESEGMENT_MS=60*60*1000;
 const PROMPT_PATTERNS=[
  /\byou will hear (?!from\b)/,
  /\byou'?ll hear (?!from\b)/,
@@ -880,6 +881,8 @@ let analysisVersion=0;
 let transcribeMs=null;
 let blankPass=0;
 let silencePass=0;
+let manualEdit=false;
+let recordCreated=0;
 let job=0;
 let cursor=0;
 let draftCursor=-1;
@@ -1060,6 +1063,7 @@ async function buildPackItems(ids,includeProgress){
    analysis:record.analysis||ANALYSIS,
    blankPass:record.blankPass||0,
    silencePass:record.silencePass||0,
+   manualEdit:!!record.manualEdit,
    audio:{mimeType:audio.mimeType||audio.blob.type||'audio/mpeg',base64:await blobToBase64(audio.blob)}
   };
   if(Number.isFinite(Number(record.transcribeMs)))item.transcribeMs=Math.round(Number(record.transcribeMs));
@@ -1155,6 +1159,7 @@ function importOneRecording(item,includeProgress){
    analysis:item.analysis||ANALYSIS,
    blankPass:item.blankPass||0,
    silencePass:item.silencePass||0,
+   manualEdit:!!item.manualEdit,
    playedMs:includeProgress?Math.max(0,Math.round(Number(item.playedMs)||0)):0
   };
   if(Number.isFinite(Number(item.transcribeMs)))record.transcribeMs=Math.round(Number(item.transcribeMs));
@@ -1210,7 +1215,7 @@ function createRecording(file,name,duration,tookMs){
  return queueWrite(async()=>{
   const db=await openDb();
   const tx=db.transaction(['recordings','audio'],'readwrite');
-  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3,playedMs:0};
+  const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3,playedMs:0,manualEdit:false};
   if(Number.isFinite(tookMs)&&tookMs>=0)record.transcribeMs=Math.round(tookMs);
   tx.objectStore('recordings').put(record);
   tx.objectStore('audio').put({id,blob:file,mimeType:file.type||'audio/mpeg'});
@@ -1311,10 +1316,20 @@ function revealSentence(){
  const row=el('sentences').children[cursor];
  if(row)row.scrollIntoView({block:'center'});
 }
+function touchManual(){
+ if(!currentId||manualEdit)return;
+ manualEdit=true;
+}
 function remember(){
  if(!currentId)return;
  clearTimeout(saveTimer);
  saveTimer=setTimeout(()=>{flushRecording()},300);
+}
+function shouldResegmentOnOpen(record){
+ if(!record||record.manualEdit)return false;
+ const created=Number(record.created)||0;
+ if(!created)return false;
+ return Date.now()-created<=RESEGMENT_MS;
 }
 function settlePlayTime(restart){
  if(playMark==null)return;
@@ -1366,7 +1381,7 @@ function flushRecording(){
  if(!currentId)return Promise.resolve();
  settlePlayTime(playSeg.alive||!!(el('track')&&!el('track').paused&&!el('track').ended));
   const id=currentId;
-  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -1567,7 +1582,7 @@ async function openRecording(id,mode){
   writePlace(cursor);
   settlePlayTime(false);
   const previous=currentId;
-  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -1604,6 +1619,8 @@ async function openRecording(id,mode){
   clampSentences(duration||record.duration||0);
   blankPass=record.blankPass||0;
   silencePass=record.silencePass||0;
+  manualEdit=!!record.manualEdit;
+  recordCreated=Number(record.created)||0;
   if(!sentences.length)throw new Error('That saved recording has no sentences.');
   el('recordName').value=record.name||'Recording';
   el('nameField').hidden=false;
@@ -1611,6 +1628,19 @@ async function openRecording(id,mode){
   el('saveNote').textContent='';
   transcribeMs=Number.isFinite(Number(record.transcribeMs))?Number(record.transcribeMs):null;
   analysisVersion=record.analysis||0;
+  if(shouldResegmentOnOpen(record)){
+   setWork('Re-cutting sentences…',null);
+   const samples=await audioTo16k(audio.blob);
+   if(mine!==job)return;
+   sampleCache={id,samples};
+   sentences=cutSentences(sentences,samples,16000,duration||record.duration||0);
+   setWork('Marking speakers…',100);
+   assignSpeakers(sentences,samples,16000);
+   blankPass=1;
+   silencePass=3;
+   analysisVersion=ANALYSIS;
+   await flushRecording();
+  }
   if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
   writePlace(cursor);
@@ -2038,6 +2068,40 @@ function repairPackedTiming(list,samples,sampleRate){
   changed=true;
  }
  return changed;
+}
+function cutSentences(source,samples,sampleRate,duration){
+ // Rebuild blanks and edges from the current speech lines. Used after Whisper
+ // and again when opening a fresh, untouched recording.
+ const rate=sampleRate||16000;
+ let next=(source||[]).filter(sentence=>sentence&&!sentence.blank&&String(sentence.text||'').trim()).map(sentence=>{
+  const marked=markSentence({text:sentence.text,start:sentence.start,end:sentence.end,speaker:sentence.speaker});
+  if(sentence.prompt){marked.prompt=true;delete marked.speaker}
+  else if(sentence.speaker)marked.speaker=sentence.speaker;
+  if(sentence.flag)marked.flag=true;
+  if(typeof sentence.draft==='string'&&sentence.draft)marked.draft=sentence.draft;
+  return marked;
+ });
+ if(!next.length)return source||[];
+ const limit=Number(duration)||0;
+ if(limit>0){
+  next.forEach(sentence=>{
+   sentence.start=Math.min(sentence.start,Math.max(0,limit-0.25));
+   sentence.end=Math.min(Math.max(sentence.end,sentence.start+0.25),limit);
+  });
+ }
+ dropBlankThanks(next,samples,rate);
+ repairPackedTiming(next,samples,rate);
+ clipSpeechEdges(next,samples,rate);
+ next=shareGaps(next,false,samples,rate);
+ const carved=carveSilence(next,samples,rate);
+ if(carved)next=carved;
+ foldSilenceTails(next,samples,rate);
+ reshapeBlanks(next,samples,rate);
+ mendBrokenSentences(next);
+ shareShortQuiets(next,samples,rate);
+ repairPackedTiming(next,samples,rate);
+ refinePrompts(next);
+ return next;
 }
 function shareGaps(list,keepEdges,samples,sampleRate){
  // Long gaps stay as Blank (quiet or music). Never fold that audio into nearby
@@ -2595,10 +2659,11 @@ function speakerButton(sentence){
  who.className='who';
  who.textContent=sentence.speaker||'A';
  who.setAttribute('aria-label','Speaker '+(sentence.speaker||'A')+'. Click for the next speaker.');
- who.addEventListener('click',()=>{
+  who.addEventListener('click',()=>{
   const order=['A','B','C'];
   const current=order.includes(sentence.speaker)?sentence.speaker:'A';
   sentence.speaker=order[(order.indexOf(current)+1)%order.length];
+  touchManual();
   renderReview();
   renderSentenceNav();
   remember();
@@ -2868,7 +2933,7 @@ function renderReview(){
   flag.className='flag';
   flag.setAttribute('aria-pressed',sentence.prompt?'true':'false');
   flag.textContent=sentence.prompt?'Instruction':'Dictate';
-  flag.addEventListener('click',()=>{sentence.prompt=!sentence.prompt;if(sentence.prompt)delete sentence.speaker;renderReview();remember()});
+  flag.addEventListener('click',()=>{sentence.prompt=!sentence.prompt;if(sentence.prompt)delete sentence.speaker;touchManual();renderReview();remember()});
   const actions=document.createElement('div');
   actions.className='meta-actions';
   actions.append(playButton(index),transcribeButton(index),metaSeparator(),speakerButton(sentence),flag);
@@ -2877,7 +2942,7 @@ function renderReview(){
   area.value=sentence.text||'';
   area.spellcheck=true;
   area.setAttribute('aria-label',sentenceLabel(index));
-  area.addEventListener('input',()=>{sentence.text=area.value;fitArea(area);updateReviewCount();remember()});
+  area.addEventListener('input',()=>{sentence.text=area.value;fitArea(area);updateReviewCount();touchManual();remember()});
   const tools=document.createElement('div');
   tools.className='tiny';
   const split=document.createElement('button');
@@ -2958,6 +3023,7 @@ function splitAt(index,cursorAt){
  second.start=mid;
  second.end=sentence.end;
  sentences.splice(index,1,first,second);
+ touchManual();
  renderReview();
  remember();
 }
@@ -2985,6 +3051,7 @@ function splitAtTime(index,time){
  stopAudio();
  if(sentence.blank){
   sentences.splice(index,1,blankSentence(sentence.start,mid),blankSentence(mid,sentence.end));
+  touchManual();
   renderReview();
   remember();
   return;
@@ -3008,6 +3075,7 @@ function splitAtTime(index,time){
   return marked;
  };
  sentences.splice(index,1,make(leftText,sentence.start,mid),make(rightText,mid,sentence.end));
+ touchManual();
  renderReview();
  remember();
 }
@@ -3028,6 +3096,7 @@ function mergeNext(index){
   merged.end=end;
   sentences.splice(index,2,merged);
  }
+ touchManual();
  renderReview();
  remember();
 }
@@ -3051,6 +3120,7 @@ function nudgeBoundary(index,edge,delta){
   sentence.end=at;
   if(next){next.start=at;touched.push(index+1)}
  }
+ touchManual();
  refreshReviewTiming(touched);
  remember();
 }
@@ -3362,6 +3432,7 @@ function toggleFlag(){
  if(!sentence||sentence.blank)return;
  if(sentence.flag)delete sentence.flag;
  else sentence.flag=true;
+ touchManual();
  paintFlagButton();
  paintFlagMarks();
  remember();
@@ -3438,6 +3509,7 @@ function storeDraft(){
  if((sentence.draft||'')===value)return;
  if(value)sentence.draft=value;
  else delete sentence.draft;
+ touchManual();
  paintDraftMarks();
  remember();
 }
@@ -4050,6 +4122,7 @@ async function retranscribeSpan(index){
   repairPackedTiming(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
+  touchManual();
   remember();
   const top=window.scrollY;
   renderReview();
@@ -4093,7 +4166,10 @@ async function startJob(file){
   writePlace(cursor);
   settlePlayTime(false);
   const previous=currentId;
-  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs)};
+  const patch={name:currentName(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
+  if(analysisVersion)patch.analysis=analysisVersion;
+  if(blankPass)patch.blankPass=blankPass;
+  if(silencePass)patch.silencePass=silencePass;
   currentId=null;
   playedMs=0;
   playMark=null;
@@ -4109,6 +4185,8 @@ async function startJob(file){
  clearOpen();
  downloads.clear();
  transcribeMs=null;
+ manualEdit=false;
+ recordCreated=0;
  workReturn='upload';
  sampleCache={id:null,samples:null};
  show('work');
@@ -4167,19 +4245,8 @@ async function startJob(file){
   sentences=built.length?built:(result&&result.text? [markSentence({text:cleanText(result.text),start:0,end:duration})] : []);
   if(!built.length)refinePrompts(sentences);
   clampSentences(duration);
-  dropBlankThanks(sentences,samples,16000);
+  sentences=cutSentences(sentences,samples,16000,duration);
   blankPass=1;
-  repairPackedTiming(sentences,samples,16000);
-  clipSpeechEdges(sentences,samples,16000);
-  sentences=shareGaps(sentences,false,samples,16000);
-  const carved=carveSilence(sentences,samples,16000);
-  if(carved)sentences=carved;
-  foldSilenceTails(sentences,samples,16000);
-  reshapeBlanks(sentences,samples,16000);
-  mendBrokenSentences(sentences);
-  shareShortQuiets(sentences,samples,16000);
-  repairPackedTiming(sentences,samples,16000);
-  refinePrompts(sentences);
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
   setWork('Marking speakers…',100);
@@ -4190,6 +4257,8 @@ async function startJob(file){
    sampleCache.id=currentId;
    playedMs=0;
    playMark=null;
+   manualEdit=false;
+   recordCreated=Date.now();
    analysisVersion=ANALYSIS;
    if(mine!==job)return;
    el('recordName').value=name;

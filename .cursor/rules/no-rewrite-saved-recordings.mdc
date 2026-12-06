@@ -1,11 +1,12 @@
 ---
-description: Never rewrite saved intensive recordings when opening them
+description: Only rewrite saved intensive recordings on open when fresh and untouched
 alwaysApply: true
 ---
 
-Do not change already saved intensive-listening recordings on open.
+Do not rewrite saved intensive-listening recordings on open, except the narrow case below.
 
-- Opening a saved recording must load its stored sentences as-is.
-- Do not auto-run silence carving, blank cleanup, prompt/speaker repair, tail folding, or similar "fixes" that rewrite saved sentence text or boundaries.
-- New-file transcription and explicit user actions (edit, split, merge, re-transcribe a stretch) may still create or change sentences.
-- After any such open-time rewrite is removed, do not add another.
+- Opening a saved recording must load its stored sentences as-is by default.
+- Exception: if the recording was created within the last hour and has no manual edits (`manualEdit` is false), re-run sentence cutting on open and save the result.
+- Manual edits include text changes, split/merge, boundary nudges, speaker/prompt changes, flags, dictation drafts, and stretch re-transcription.
+- Do not auto-rewrite older recordings or any recording the user has already edited.
+- New-file transcription and explicit user actions may still create or change sentences.
