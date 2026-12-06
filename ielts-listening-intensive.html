@@ -1659,6 +1659,11 @@ async function openRecording(id,mode){
    remember();
   }else if(blankChecked||silenceChecked)remember();
   if(mine!==job)return;
+  if(foldSilenceTails(sentences)){
+   refinePrompts(sentences);
+   remember();
+  }
+  if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
   writePlace(cursor);
   renderReview();
@@ -2082,6 +2087,18 @@ function carveSilence(list,samples,sampleRate){
   });
   if(sentence.end-cursor>=0.25)cuts.push({speech:true,start:cursor,end:sentence.end});
   else if(cuts.length)cuts[cuts.length-1].end=sentence.end;
+  // A short burst after a long silence is usually the same sentence's leftover
+  // timing, not a new line — fold it into the blank and keep all text earlier.
+  while(cuts.length>=2){
+   const last=cuts[cuts.length-1];
+   const prev=cuts[cuts.length-2];
+   if(last.speech&&!prev.speech&&prev.end-prev.start>=6&&last.end-last.start<2.5){
+    prev.end=last.end;
+    cuts.pop();
+    continue;
+   }
+   break;
+  }
   const speech=cuts.filter(cut=>cut.speech);
   if(!speech.length){out.push(blankSentence(sentence.start,sentence.end));changed=true;return}
   if(speech.length===1&&cuts.length===1){out.push(sentence);return}
@@ -2109,7 +2126,47 @@ function carveSilence(list,samples,sampleRate){
   if(prev&&prev.blank&&sentence.blank&&sentence.start-prev.end<0.35){prev.end=sentence.end;return}
   merged.push(sentence);
  });
+ foldSilenceTails(merged);
  return merged;
+}
+function isContinuationTail(lead,tail){
+ const a=String(lead||'').trim();
+ const b=String(tail||'').trim();
+ if(!a||!b)return false;
+ if(/^[a-z0-9(]/.test(b))return true;
+ if(!/[.!?…]["')\]]*$/.test(a))return true;
+ return false;
+}
+function foldSilenceTails(list){
+ if(!list||!list.length)return false;
+ let changed=false;
+ for(let i=0;i<list.length-2;){
+  const lead=list[i];
+  const blank=list[i+1];
+  const tail=list[i+2];
+  if(!lead||lead.blank||!blank||!blank.blank||!tail||tail.blank){i++;continue}
+  if(blank.end-blank.start<2){i++;continue}
+  const words=String(tail.text||'').split(/\s+/).filter(Boolean).length;
+  if(!((tail.end-tail.start)<=2.5||words<=8)){i++;continue}
+  if(!isContinuationTail(lead.text,tail.text)){i++;continue}
+  lead.text=cleanText(String(lead.text||'')+' '+String(tail.text||''));
+  if(lead.prompt||tail.prompt){lead.prompt=true;delete lead.speaker}
+  if(tail.flag)lead.flag=true;
+  blank.end=tail.end;
+  list.splice(i+2,1);
+  changed=true;
+ }
+ for(let i=0;i<list.length-1;){
+  const a=list[i],b=list[i+1];
+  if(a&&b&&a.blank&&b.blank&&b.start-a.end<=0.35){
+   a.end=b.end;
+   list.splice(i+1,1);
+   changed=true;
+   continue;
+  }
+  i++;
+ }
+ return changed;
 }
 function retightenSilencePadding(list){
  const PAD=0.2;
@@ -3742,7 +3799,10 @@ async function retranscribeSpan(index){
    if(!item.blank&&!item.prompt&&item.text.trim()&&speaker)item.speaker=speaker;
   });
   const carved=carveSilence(built,samples,16000);
-  sentences.splice(index,1,...(carved||built));
+  const patch=carved||built;
+  foldSilenceTails(patch);
+  refinePrompts(patch);
+  sentences.splice(index,1,...patch);
   remember();
   const top=window.scrollY;
   renderReview();
@@ -3865,6 +3925,8 @@ async function startJob(file){
   sentences=shareGaps(sentences);
   const carved=carveSilence(sentences,samples,16000);
   if(carved)sentences=carved;
+  foldSilenceTails(sentences);
+  refinePrompts(sentences);
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
   setWork('Marking speakers…',100);
