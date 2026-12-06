@@ -884,6 +884,7 @@ let draftCursor=-1;
 let loopToken=0;
 let loopTimer=0;
 let seekGen=0;
+let seekGateTimer=0;
 let moving=false;
 let paused=false;
 let playbackLive=false;
@@ -1813,6 +1814,8 @@ function stopAudio(){
  loopToken++;
  seekGen++;
  clearTimeout(loopTimer);
+ clearTimeout(seekGateTimer);
+ seekGateTimer=0;
  clearPlayerGap();
  previewIndex=-1;
  playbackLive=false;
@@ -2592,8 +2595,8 @@ function previewSentence(index){
   if(token!==loopToken)return;
   if(!ok){stopAudio();return}
   const speed=Math.max(0.5,rate());
-  const remain=Math.max(0,to-(audio.currentTime||from));
-  hardStopAt=performance.now()+remain/speed*1000+60;
+  const remain=Math.max(0,to-from);
+  hardStopAt=performance.now()+remain/speed*1000+400;
   armed=true;
  });
  const watch=()=>{
@@ -2728,8 +2731,9 @@ function playbackBounds(sentence,index){
   if(at<0)at=sentences.findIndex(item=>item&&item.start===sentence.start&&item.end===sentence.end&&item.text===sentence.text);
  }
  const next=at>=0?sentences[at+1]:null;
- if(next&&Number.isFinite(Number(next.start))&&Number(next.start)>from){
-  to=Math.min(to,Number(next.start)-0.05);
+ // Only trim true overlaps; keep Editor end when it merely touches the next start.
+ if(next&&Number.isFinite(Number(next.start))&&Number(next.start)>from&&Number(next.start)<to){
+  to=Number(next.start);
  }
  if(to<from)to=from;
  return {from,to};
@@ -2746,29 +2750,44 @@ function endSegment(audio,to){
 function segmentPastEnd(audio,to,hardStopAt){
  if(!audio)return true;
  if(audio.ended)return true;
- if(Number.isFinite(to)&&audio.currentTime>=to-0.02)return true;
+ if(Number.isFinite(to)&&audio.currentTime>=to)return true;
  if(hardStopAt&&performance.now()>=hardStopAt)return true;
  return false;
 }
 function seekAndPlay(audio,from,token,onReady){
+ clearTimeout(seekGateTimer);
+ seekGateTimer=0;
  cutTrack(audio);
  audio.playbackRate=rate();
  if('preservesPitch' in audio)audio.preservesPitch=true;
  const target=Math.max(0,Number(from)||0);
+ const seekTo=Math.max(0,target-0.15);
  const gen=++seekGen;
- const start=()=>{
+ const open=()=>{
   if(gen!==seekGen||token!==loopToken)return;
   armTrack(audio);
+  onReady(true);
+ };
+ const gate=()=>{
+  if(gen!==seekGen||token!==loopToken)return;
+  if(paused){cutTrack(audio);onReady(false);return}
+  const now=audio.currentTime||0;
+  if(now>=target-0.01){open();return}
+  seekGateTimer=setTimeout(gate,16);
+ };
+ const start=()=>{
+  if(gen!==seekGen||token!==loopToken)return;
   audio.play().then(()=>{
-   if(gen!==seekGen||token!==loopToken||paused){cutTrack(audio);return}
-   onReady(true);
+   if(gen!==seekGen||token!==loopToken||paused){cutTrack(audio);onReady(false);return}
+   if(seekTo>=target-0.02)open();
+   else gate();
   }).catch(()=>{
    cutTrack(audio);
    if(gen!==seekGen||token!==loopToken)return;
    onReady(false);
   });
  };
- if(Math.abs((audio.currentTime||0)-target)<=0.05)start();
+ if(Math.abs((audio.currentTime||0)-seekTo)<=0.04)start();
  else{
   const resume=()=>{
    audio.removeEventListener('seeked',resume);
@@ -2776,7 +2795,7 @@ function seekAndPlay(audio,from,token,onReady){
    start();
   };
   audio.addEventListener('seeked',resume);
-  try{audio.currentTime=target}
+  try{audio.currentTime=seekTo}
   catch(_){start()}
  }
 }
@@ -2808,8 +2827,8 @@ function loopSentence(sentence,startAt,index){
    if(token!==loopToken)return;
    if(!ok){playbackLive=false;paintTransport();el('feedback').textContent='Press play to hear this sentence.';return}
    const speed=Math.max(0.5,rate());
-   const remain=Math.max(0,to-(audio.currentTime||target));
-   hardStopAt=performance.now()+remain/speed*1000+60;
+   const remain=Math.max(0,to-target);
+   hardStopAt=performance.now()+remain/speed*1000+400;
    armed=true;
   });
  };
@@ -2848,8 +2867,8 @@ function playOnce(sentence,done,startAt,index){
   if(token!==loopToken)return;
   if(!ok){playbackLive=false;paintTransport();return}
   const speed=Math.max(0.5,rate());
-  const remain=Math.max(0,to-(audio.currentTime||first));
-  hardStopAt=performance.now()+remain/speed*1000+60;
+  const remain=Math.max(0,to-first);
+  hardStopAt=performance.now()+remain/speed*1000+400;
   armed=true;
  });
  const watch=()=>{
@@ -3370,8 +3389,8 @@ function playPlayerLine(index,startAt,pass){
   if(token!==loopToken||!playerRun){cutTrack(audio);return}
   if(!ok){playerRun=false;paintPlayerButton();return}
   const speed=Math.max(0.5,rate());
-  const remain=Math.max(0,bounds.to-(audio.currentTime||first));
-  const hardStopAt=performance.now()+remain/speed*1000+60;
+  const remain=Math.max(0,bounds.to-first);
+  const hardStopAt=performance.now()+remain/speed*1000+400;
   paintPlayerButton();
   watchPlayer(token,hardStopAt);
  });
@@ -3397,7 +3416,7 @@ function togglePlayer(){
   const to=playbackBounds(sentences[cursor],cursor).to;
   const speed=Math.max(0.5,rate());
   const remain=Math.max(0,to-(audio.currentTime||0));
-  const hardStopAt=performance.now()+remain/speed*1000+60;
+  const hardStopAt=performance.now()+remain/speed*1000+400;
   audio.play().then(()=>{if(token!==loopToken)return;paintPlayerButton();watchPlayer(token,hardStopAt)}).catch(()=>{playerRun=false;paintPlayerButton()});
   return;
  }
