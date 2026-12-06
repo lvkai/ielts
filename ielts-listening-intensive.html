@@ -432,7 +432,9 @@ function sentencesFromWords(chunks){
   bucket.push(word);
   const next=raw[index+1];
   const gap=next?next.start-word.end:0;
-  if(endsSentence(word.text)||(gap>=0.9&&bucket.length>=5)||bucket.length>=30)flush();
+  const nextText=next?cleanText(next.text):'';
+  const continues=!!nextText&&/^[a-z0-9(]/.test(nextText);
+  if(endsSentence(word.text)||bucket.length>=30||(gap>=0.9&&bucket.length>=5&&!continues))flush();
  });
  flush();
  return refinePrompts(sentences.map(markSentence).filter(sentence=>sentence.text));
@@ -2090,7 +2092,7 @@ function sampleRmsAt(samples,rate,time){
  for(let i=index;i<index+hop;i++)sum+=samples[i]*samples[i];
  return Math.sqrt(sum/hop);
 }
-function blankEnergyFloor(samples,rate,from,to){
+function regionPeak(samples,rate,from,to){
  let peak=0;
  const start=Math.max(0,Number(from)||0);
  const stop=Math.max(start+0.05,Number(to)||start);
@@ -2098,16 +2100,39 @@ function blankEnergyFloor(samples,rate,from,to){
   const value=sampleRmsAt(samples,rate,t);
   if(value>peak)peak=value;
  }
- return Math.max(0.006,peak*0.12);
+ return peak;
 }
-function speechEndBeforeQuiet(samples,rate,from,limit){
- const floor=blankEnergyFloor(samples,rate,Math.max(0,from-0.4),Math.min(limit,from+4));
+function neighborSpeechFloor(samples,rate,list,blankIndex){
+ const prev=list[blankIndex-1];
+ const next=list[blankIndex+1];
+ let peak=0;
+ if(prev&&!prev.blank)peak=Math.max(peak,regionPeak(samples,rate,prev.start,prev.end));
+ if(next&&!next.blank)peak=Math.max(peak,regionPeak(samples,rate,next.start,next.end));
+ if(peak<0.008)peak=regionPeak(samples,rate,list[blankIndex].start,list[blankIndex].end);
+ return Math.max(0.008,peak*0.22);
+}
+function findQuietRuns(samples,rate,from,to,floor,minDur){
+ const runs=[];
+ let run=null;
+ for(let t=from;t<to;t+=0.02){
+  if(sampleRmsAt(samples,rate,t)<floor){
+   if(run==null)run=t;
+  }else if(run!=null){
+   if(t-run>=minDur)runs.push({start:run,end:t});
+   run=null;
+  }
+ }
+ if(run!=null&&to-run>=minDur)runs.push({start:run,end:to});
+ return runs;
+}
+function speechEndBeforeQuiet(samples,rate,from,limit,floor){
+ const cut=floor||Math.max(0.008,regionPeak(samples,rate,Math.max(0,from-0.4),Math.min(limit,from+4))*0.22);
  let t=Math.max(0,Number(from)||0);
  let quiet=0;
  let lastSpeech=t;
  const stop=Math.max(t,Number(limit)||t);
  while(t+0.02<stop){
-  if(sampleRmsAt(samples,rate,t)>=floor){
+  if(sampleRmsAt(samples,rate,t)>=cut){
    quiet=0;
    lastSpeech=t+0.02;
   }else{
@@ -2118,39 +2143,9 @@ function speechEndBeforeQuiet(samples,rate,from,limit){
  }
  return roundTime(Math.min(stop,lastSpeech));
 }
-function trimBlankStart(samples,rate,blankStart,blankEnd,floor){
- let t=blankStart;
- let quiet=0;
- let speechEnd=blankStart;
- while(t+0.02<blankEnd-1){
-  if(sampleRmsAt(samples,rate,t)>=floor){
-   quiet=0;
-   speechEnd=t+0.02;
-  }else{
-   quiet+=0.02;
-   if(quiet>=0.35)return roundTime(speechEnd>blankStart+0.04?speechEnd:blankStart);
-  }
-  t+=0.02;
- }
- return roundTime(speechEnd>blankStart+0.04?speechEnd:blankStart);
-}
-function trimBlankEnd(samples,rate,blankStart,blankEnd,floor){
- let t=blankEnd;
- let quiet=0;
- let speechStart=blankEnd;
- while(t-0.02>blankStart+1){
-  if(sampleRmsAt(samples,rate,t-0.02)>=floor){
-   quiet=0;
-   speechStart=t-0.02;
-  }else{
-   quiet+=0.02;
-   if(quiet>=0.35)return roundTime(speechStart<blankEnd-0.04?speechStart:blankEnd);
-  }
-  t-=0.02;
- }
- return roundTime(speechStart<blankEnd-0.04?speechStart:blankEnd);
-}
-function tightenBlanks(list,samples,sampleRate){
+function reshapeBlanks(list,samples,sampleRate){
+ // Keep only the longest real quiet run as Blank; give speech on either side
+ // back to the neighboring lines.
  const rate=sampleRate||16000;
  if(!list||!samples||samples.length<rate)return false;
  let changed=false;
@@ -2159,26 +2154,72 @@ function tightenBlanks(list,samples,sampleRate){
   if(!blank||!blank.blank||blank.end-blank.start<1.5)continue;
   const prev=list[i-1];
   const next=list[i+1];
-  const floor=blankEnergyFloor(samples,rate,blank.start,blank.end);
-  let start=trimBlankStart(samples,rate,blank.start,blank.end,floor);
-  let end=trimBlankEnd(samples,rate,blank.start,blank.end,floor);
+  const floor=neighborSpeechFloor(samples,rate,list,i);
+  const runs=findQuietRuns(samples,rate,blank.start,blank.end,floor,1.5);
+  if(!runs.length){
+   if(prev&&!prev.blank&&next&&!next.blank){
+    prev.end=roundTime(blank.end);
+    next.start=roundTime(blank.end);
+    list.splice(i,1);
+    changed=true;
+    i--;
+   }
+   continue;
+  }
+  let best=runs[0];
+  runs.forEach(run=>{if(run.end-run.start>best.end-best.start)best=run});
+  const start=roundTime(best.start);
+  const end=roundTime(best.end);
   if(end-start<1.2)continue;
-  start=roundTime(start);
-  end=roundTime(end);
   if(prev&&!prev.blank&&start>blank.start+0.04){
    prev.end=start;
-   blank.start=start;
-   changed=true;
-  }else if(start>blank.start+0.04){
-   blank.start=start;
    changed=true;
   }
   if(next&&!next.blank&&end<blank.end-0.04){
-   blank.end=end;
    next.start=end;
    changed=true;
-  }else if(end<blank.end-0.04){
+  }
+  if(Math.abs(blank.start-start)>0.04||Math.abs(blank.end-end)>0.04){
+   blank.start=start;
    blank.end=end;
+   changed=true;
+  }
+ }
+ return changed;
+}
+function mendBrokenSentences(list){
+ if(!list||list.length<2)return false;
+ let changed=false;
+ for(let i=0;i<list.length-1;){
+  const lead=list[i];
+  const tail=list[i+1];
+  if(!lead||!tail||lead.blank||tail.blank){i++;continue}
+  const gap=tail.start-lead.end;
+  if(gap>0.35||!isContinuationTail(lead.text,tail.text)){i++;continue}
+  lead.text=cleanText(String(lead.text||'')+' '+String(tail.text||''));
+  lead.end=tail.end;
+  if(lead.prompt||tail.prompt){lead.prompt=true;delete lead.speaker}
+  else if(tail.speaker&&!lead.speaker)lead.speaker=tail.speaker;
+  if(tail.flag)lead.flag=true;
+  list.splice(i+1,1);
+  changed=true;
+ }
+ return changed;
+}
+function trimSpeechTails(list,samples,sampleRate){
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate)return false;
+ let changed=false;
+ for(let i=0;i<list.length;i++){
+  const sentence=list[i];
+  if(!sentence||sentence.blank||sentence.end-sentence.start<1)continue;
+  const next=list[i+1];
+  const limit=next?Math.min(sentence.end,next.start):sentence.end;
+  const floor=Math.max(0.008,regionPeak(samples,rate,sentence.start,limit)*0.22);
+  const cut=speechEndBeforeQuiet(samples,rate,sentence.start,limit,floor);
+  if(cut<sentence.end-0.2&&cut>sentence.start+0.3){
+   sentence.end=cut;
+   if(next&&!next.blank&&Math.abs(next.start-limit)<0.08)next.start=cut;
    changed=true;
   }
  }
@@ -2204,7 +2245,8 @@ function foldSilenceTails(list,samples,sampleRate){
   // Do not swallow that speech into the blank.
   let speechEnd=lead.end;
   if(samples&&samples.length>=rate){
-   speechEnd=speechEndBeforeQuiet(samples,rate,lead.end,Math.max(blank.end,tail.end));
+   const floor=neighborSpeechFloor(samples,rate,list,i+1);
+   speechEnd=speechEndBeforeQuiet(samples,rate,lead.end,Math.max(blank.end,tail.end),floor);
   }
   lead.end=roundTime(Math.max(lead.end,Math.min(speechEnd,tail.start)));
   blank.start=lead.end;
@@ -3857,7 +3899,9 @@ async function retranscribeSpan(index){
   const carved=carveSilence(built,samples,16000);
   const patch=carved||built;
   foldSilenceTails(patch,samples,16000);
-  tightenBlanks(patch,samples,16000);
+  reshapeBlanks(patch,samples,16000);
+  mendBrokenSentences(patch);
+  trimSpeechTails(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   remember();
@@ -3983,7 +4027,9 @@ async function startJob(file){
   const carved=carveSilence(sentences,samples,16000);
   if(carved)sentences=carved;
   foldSilenceTails(sentences,samples,16000);
-  tightenBlanks(sentences,samples,16000);
+  reshapeBlanks(sentences,samples,16000);
+  mendBrokenSentences(sentences);
+  trimSpeechTails(sentences,samples,16000);
   refinePrompts(sentences);
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
