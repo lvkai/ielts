@@ -1723,10 +1723,11 @@ async function renderLibrary(){
   fillFileSwitch();
   return;
  }
+ const playedTotal=visible.reduce((sum,record)=>sum+Math.max(0,Number(record.playedMs)||0),0);
  const cols=document.createElement('div');
  cols.className='library-cols';
  cols.setAttribute('aria-hidden','true');
- cols.innerHTML='<span class="library-check"></span><span class="library-main">Recording</span><span class="library-played">Played</span><span class="library-actions">Open</span>';
+ cols.innerHTML='<span class="library-check"></span><span class="library-main">Recording</span><span class="library-played">Played '+clockLong(playedTotal/1000)+'</span><span class="library-actions">Open</span>';
  host.append(cols);
  const canDrag=readGroupFilter()==='all'&&visible.length>1;
  visible.forEach(record=>{
