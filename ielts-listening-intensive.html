@@ -1325,8 +1325,22 @@ function remember(){
  clearTimeout(saveTimer);
  saveTimer=setTimeout(()=>{flushRecording()},300);
 }
+function hasBrokenSplitAcrossBlank(list){
+ if(!list||list.length<3)return false;
+ for(let i=0;i<list.length-2;i++){
+  const lead=list[i];
+  const blank=list[i+1];
+  const tail=list[i+2];
+  if(!lead||lead.blank||!blank||!blank.blank||!tail||tail.blank)continue;
+  if(blank.end-blank.start<6)continue;
+  if(!String(tail.text||'').trim())continue;
+  if(isContinuationTail(lead.text,tail.text))return true;
+ }
+ return false;
+}
 function shouldResegmentOnOpen(record){
  if(!record||record.manualEdit)return false;
+ if(hasBrokenSplitAcrossBlank(record.sentences||[]))return true;
  const created=Number(record.created)||0;
  if(!created)return false;
  return Date.now()-created<=RESEGMENT_MS;
@@ -1979,6 +1993,37 @@ function sampleDuration(samples,sampleRate){
  if(!samples||!samples.length)return 0;
  return samples.length/rate;
 }
+function isContinuationTail(lead,tail){
+ const a=String(lead||'').trim();
+ const b=String(tail||'').trim();
+ if(!a||!b)return false;
+ if(/^[a-z0-9(]/.test(b))return true;
+ if(!/[.!?…]["')\]]*$/.test(a))return true;
+ return false;
+}
+function repairSplitAcrossBlank(list){
+ // Already-saved or Whisper-split lines can look like:
+ // "First, you have some time to" + long blank + "look at questions…".
+ // Keep the full text on the first speech line and re-transcribe the later audio.
+ if(!list||list.length<3)return false;
+ let changed=false;
+ for(let i=0;i<list.length-2;i++){
+  const lead=list[i];
+  const blank=list[i+1];
+  const tail=list[i+2];
+  if(!lead||lead.blank||!blank||!blank.blank||!tail||tail.blank)continue;
+  if(blank.end-blank.start<6)continue;
+  if(!String(tail.text||'').trim())continue;
+  if(!isContinuationTail(lead.text,tail.text))continue;
+  lead.text=cleanText(String(lead.text||'')+' '+String(tail.text||''));
+  if(lead.prompt||tail.prompt){lead.prompt=true;delete lead.speaker}
+  else if(tail.speaker&&!lead.speaker)lead.speaker=tail.speaker;
+  if(tail.flag)lead.flag=true;
+  list[i+2]={text:'',start:tail.start,end:tail.end,prompt:false,needsTranscript:true};
+  changed=true;
+ }
+ return changed;
+}
 function cutSentences(source,samples,sampleRate,duration){
  // Cut on the decoded 16 kHz timeline: share gaps, carve long quiet runs,
  // and never reuse one line's text on speech after a long pause.
@@ -2003,6 +2048,7 @@ function cutSentences(source,samples,sampleRate,duration){
  next=shareGaps(next,false);
  const carved=carveSilence(next,samples,rate);
  if(carved)next=carved;
+ repairSplitAcrossBlank(next);
  refinePrompts(next);
  return next;
 }
