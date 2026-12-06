@@ -1601,68 +1601,14 @@ async function openRecording(id,mode){
   sentences=(record.sentences||[]).map(asSentence);
   clampSentences(duration||record.duration||0);
   blankPass=record.blankPass||0;
-  let blankChecked=false;
-  if(!blankPass&&sentences.some(sentence=>isBlankThanks(sentence.text))){
-   setWork('Checking quiet passages…',null);
-   try{
-    const samples=await audioTo16k(audio.blob);
-    if(mine!==job)return;
-    dropBlankThanks(sentences,samples,16000);
-    blankPass=1;
-    blankChecked=true;
-   }catch(_){}
-  }
   silencePass=record.silencePass||0;
-  let silenceChecked=false;
-  if(!silencePass){
-   setWork('Separating long silences…',null);
-   try{
-    const samples=await audioTo16k(audio.blob);
-    if(mine!==job)return;
-    const carved=carveSilence(sentences,samples,16000);
-    if(carved)sentences=carved;
-    silencePass=3;
-    silenceChecked=true;
-   }catch(_){}
-  }else if(silencePass<3){
-   if(silencePass<2)retightenSilencePadding(sentences);
-   releaseSilencePadding(sentences);
-   silencePass=3;
-   silenceChecked=true;
-  }
   if(!sentences.length)throw new Error('That saved recording has no sentences.');
   el('recordName').value=record.name||'Recording';
   el('nameField').hidden=false;
   el('saveNote').hidden=true;
   el('saveNote').textContent='';
   transcribeMs=Number.isFinite(Number(record.transcribeMs))?Number(record.transcribeMs):null;
-  const stale=record.analysis!==ANALYSIS;
-  if(stale){
-   refinePrompts(sentences);
-   sentences.forEach(sentence=>{delete sentence.speaker});
-  }
-  analysisVersion=stale?0:(record.analysis||0);
-  const bodies=sentences.filter(sentence=>!sentence.prompt&&String(sentence.text||'').trim());
-  if(bodies.length&&bodies.every(sentence=>!sentence.speaker)){
-   setWork('Listening for different speakers…',null);
-   try{
-    const samples=await audioTo16k(audio.blob);
-    if(mine!==job)return;
-    assignSpeakers(sentences,samples,16000);
-    analysisVersion=ANALYSIS;
-    remember();
-   }catch(_){
-    if(stale){analysisVersion=ANALYSIS;remember()}
-   }
-  }else if(stale){
-   analysisVersion=ANALYSIS;
-   remember();
-  }else if(blankChecked||silenceChecked)remember();
-  if(mine!==job)return;
-  if(foldSilenceTails(sentences)){
-   refinePrompts(sentences);
-   remember();
-  }
+  analysisVersion=record.analysis||0;
   if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
   writePlace(cursor);
