@@ -1671,7 +1671,7 @@ async function openRecording(id,mode){
     if(mine!==job)return;
    }
    tightenBlankEdges(sentences,samples,16000);
-   padLongBlankNeighbors(sentences,0.2);
+   balanceLeadQuiet(sentences,samples,16000,0.2);
    refinePrompts(sentences);
    setWork('Marking speakers…',100);
    assignSpeakers(sentences,samples,16000);
@@ -1685,8 +1685,7 @@ async function openRecording(id,mode){
    if(mine!==job)return;
    sampleCache={id,samples};
    tightenBlankEdges(sentences,samples,16000);
-   tightenBlankEdges(sentences,samples,16000);
-   padLongBlankNeighbors(sentences,0.2);
+   balanceLeadQuiet(sentences,samples,16000,0.2);
    await flushRecording();
   }
   if(mine!==job)return;
@@ -2172,31 +2171,108 @@ function tightenBlankEdges(list,samples,sampleRate){
  }
  return changed;
 }
-function padLongBlankNeighbors(list,pad){
- // Give each neighbor 0.2s of the long quiet so playback is not clipped hard.
- const give=Number.isFinite(pad)?pad:0.2;
- if(!list||!(give>0))return false;
+function leadingSpeechOnset(samples,rate,from,to,floor){
+ let t=Math.max(0,Number(from)||0);
+ const stop=Math.max(t,Number(to)||t);
+ while(t+0.05<stop){
+  if(sampleRmsAt(samples,rate,t)>=floor)return roundTime(t);
+  t+=0.02;
+ }
+ return null;
+}
+function balanceLeadQuiet(list,samples,sampleRate,target){
+ // Each speech line keeps 0.2s quiet before its onset.
+ // Long blanks stay skippable and only lend 0.2s to each neighbor.
+ // Short gaps: extra lead goes to the previous line; short lead borrows
+ // trailing quiet from the previous line when available.
+ const want=Number.isFinite(target)?target:0.2;
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate||!(want>0))return false;
  let changed=false;
  for(let i=0;i<list.length;i++){
-  const blank=list[i];
-  if(!blank||!blank.blank||blank.end-blank.start<2+give*2)continue;
-  const prev=list[i-1];
-  const next=list[i+1];
-  if(prev&&!prev.blank){
-   const at=roundTime(Math.min(blank.end-give-0.6,blank.start+give));
-   if(at>blank.start+0.01){
-    prev.end=at;
-    blank.start=at;
+  const cur=list[i];
+  if(!cur||cur.blank)continue;
+  if(!String(cur.text||'').trim()&&!cur.needsTranscript)continue;
+  let blank=null;
+  let prev=null;
+  let blankAt=-1;
+  if(i>=1&&list[i-1]&&list[i-1].blank){
+   blank=list[i-1];
+   blankAt=i-1;
+   prev=i>=2?list[i-2]:null;
+  }else if(i>=1)prev=list[i-1];
+  if(!prev||prev.blank)continue;
+  if(blank&&blank.end-blank.start>=2){
+   const left=roundTime(Math.min(blank.end-want-0.5,blank.start+want));
+   if(left>blank.start+0.01){
+    prev.end=left;
+    blank.start=left;
     changed=true;
    }
+   const peak=Math.max(
+    regionPeak(samples,rate,prev.start,prev.end),
+    regionPeak(samples,rate,cur.start,Math.min(cur.end,cur.start+1.6))
+   );
+   const floor=Math.max(0.006,peak*0.1);
+   const onset=leadingSpeechOnset(
+    samples,
+    rate,
+    Math.max(blank.start+0.5,cur.start-0.5),
+    Math.min(cur.end,cur.start+2.5),
+    floor
+   );
+   const right=onset!=null
+    ?roundTime(Math.max(blank.start+0.5,onset-want))
+    :roundTime(Math.max(blank.start+0.5,blank.end-want));
+   if(right<blank.end-0.01||Math.abs(cur.start-right)>0.01){
+    blank.end=right;
+    cur.start=right;
+    changed=true;
+   }
+   continue;
   }
-  if(next&&!next.blank){
-   const at=roundTime(Math.max(blank.start+0.6,blank.end-give));
-   if(at<blank.end-0.01){
-    blank.end=at;
-    next.start=at;
+  const peak=Math.max(
+   regionPeak(samples,rate,prev.start,prev.end),
+   regionPeak(samples,rate,cur.start,Math.min(cur.end,cur.start+1.6))
+  );
+  const floor=Math.max(0.006,peak*0.1);
+  // Start at the shared boundary so the previous line's speech is not mistaken
+  // for this line's onset.
+  const probeFrom=Math.max(prev.end,cur.start);
+  const onset=leadingSpeechOnset(samples,rate,probeFrom,Math.min(cur.end,probeFrom+2.5),floor);
+  if(onset==null)continue;
+  const desired=roundTime(Math.max(prev.start+0.2,onset-want));
+  if(desired>prev.end+0.01){
+   // Extra quiet before this line → give it to the previous line.
+   prev.end=desired;
+   cur.start=desired;
+   if(blank){
+    list.splice(blankAt,1);
+    i--;
+   }
+   changed=true;
+  }else if(desired<prev.end-0.01){
+   // Not enough lead quiet → borrow trailing quiet from the previous line.
+   const speechEnd=speechEndBeforeQuiet(samples,rate,prev.start,prev.end,floor);
+   const earliest=roundTime(Math.max(prev.start+0.2,speechEnd+0.02));
+   const at=roundTime(Math.max(earliest,desired));
+   if(at<prev.end-0.01){
+    prev.end=at;
+    cur.start=at;
+    if(blank){
+     list.splice(blankAt,1);
+     i--;
+    }
     changed=true;
    }
+  }else if(Math.abs(cur.start-desired)>0.01){
+   cur.start=desired;
+   prev.end=desired;
+   if(blank){
+    list.splice(blankAt,1);
+    i--;
+   }
+   changed=true;
   }
  }
  return changed;
@@ -2227,7 +2303,7 @@ function cutSentences(source,samples,sampleRate,duration){
  if(carved)next=carved;
  repairSplitAcrossBlank(next);
  tightenBlankEdges(next,samples,rate);
- padLongBlankNeighbors(next,0.2);
+ balanceLeadQuiet(next,samples,rate,0.2);
  refinePrompts(next);
  return next;
 }
@@ -4065,7 +4141,7 @@ async function retranscribeSpan(index){
   if(patch.some(item=>item&&item.needsTranscript))await fillTranscriptGaps(patch,samples,16000,mine);
   if(mine!==job)return;
   tightenBlankEdges(patch,samples,16000);
-  padLongBlankNeighbors(patch,0.2);
+  balanceLeadQuiet(patch,samples,16000,0.2);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   touchManual();
@@ -4200,7 +4276,7 @@ async function startJob(file){
    if(mine!==job)return;
   }
   tightenBlankEdges(sentences,samples,16000);
-  padLongBlankNeighbors(sentences,0.2);
+  balanceLeadQuiet(sentences,samples,16000,0.2);
   refinePrompts(sentences);
   blankPass=1;
   silencePass=3;
