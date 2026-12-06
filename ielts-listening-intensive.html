@@ -1655,6 +1655,12 @@ async function openRecording(id,mode){
    remember();
   }else if(blankChecked||silenceChecked)remember();
   if(mine!==job)return;
+  try{
+   const samples=await samplesForCurrent();
+   if(mine!==job)return;
+   if(reclaimTrailingOnsets(sentences,samples,16000))remember();
+  }catch(_){}
+  if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
   writePlace(cursor);
   renderReview();
@@ -2095,6 +2101,56 @@ function releaseSilencePadding(list){
  }
  return list;
 }
+function reclaimTrailingOnsets(list,samples,sampleRate){
+ // If a sentence ends with silence then a short onset that belongs to the next
+ // line (e.g. the "And" spike), move the shared boundary to that onset.
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate)return false;
+ const hop=Math.max(1,Math.round(rate*0.02));
+ const rms=time=>{
+  const index=Math.max(0,Math.min(samples.length-hop,Math.floor(Number(time)*rate)));
+  let sum=0;
+  for(let i=index;i<index+hop;i++)sum+=samples[i]*samples[i];
+  return Math.sqrt(sum/hop);
+ };
+ let changed=false;
+ for(let i=0;i<list.length-1;i++){
+  const prev=list[i];
+  const next=list[i+1];
+  if(!prev||!next||prev.blank||next.blank)continue;
+  if(Math.abs(Number(prev.end)-Number(next.start))>0.12)continue;
+  const edge=Math.min(Number(prev.end),Number(next.start));
+  const left=Math.max(Number(prev.start)+0.5,edge-1.6);
+  if(edge-left<0.45)continue;
+  let peak=0;
+  for(let t=left;t<=edge+0.25;t+=0.02){
+   const value=rms(t);
+   if(value>peak)peak=value;
+  }
+  if(peak<0.008)continue;
+  const floor=peak*0.15;
+  let t=edge;
+  let loudStart=edge;
+  while(t>left+0.05&&rms(t-0.02)>=floor){
+   t-=0.02;
+   loudStart=t;
+  }
+  const blip=edge-loudStart;
+  if(blip<0.04||blip>0.45)continue;
+  let quiet=0;
+  while(t>left&&rms(t-0.02)<floor){
+   t-=0.02;
+   quiet+=0.02;
+  }
+  if(quiet<0.28)continue;
+  const cut=roundTime(loudStart);
+  if(cut<=Number(prev.start)+0.4||cut>=edge-0.02)continue;
+  prev.end=cut;
+  next.start=cut;
+  changed=true;
+ }
+ return changed;
+}
 function placeSentences(list,from,to,prev,next){
  let built=list.filter(sentence=>sentence.end>from+0.05&&sentence.start<to-0.05).map(sentence=>{
   sentence.start=Math.max(from,sentence.start);
@@ -2470,6 +2526,12 @@ async function paintWaves(){
   wavePeaks=built.peaks;
   waveGain=built.gain;
   waveKey=key;
+ }
+ if(reclaimTrailingOnsets(sentences,samples,16000)){
+  if(serial!==waveSerial||el('stageReview').hidden)return;
+  remember();
+  refreshReviewTiming(sentences.map((_,index)=>index));
+  return;
  }
  drawWaveBoxes();
 }
