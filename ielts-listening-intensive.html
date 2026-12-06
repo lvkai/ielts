@@ -1338,12 +1338,28 @@ function hasBrokenSplitAcrossBlank(list){
  }
  return false;
 }
+function blanksLookLoose(list){
+ if(!list||list.length<3)return false;
+ for(let i=0;i<list.length;i++){
+  const blank=list[i];
+  if(!blank||!blank.blank||blank.end-blank.start<2)continue;
+  const prev=list[i-1];
+  const next=list[i+1];
+  if(prev&&!prev.blank&&next&&!next.blank)return true;
+ }
+ return false;
+}
 function shouldResegmentOnOpen(record){
  if(!record||record.manualEdit)return false;
  if(hasBrokenSplitAcrossBlank(record.sentences||[]))return true;
  const created=Number(record.created)||0;
  if(!created)return false;
  return Date.now()-created<=RESEGMENT_MS;
+}
+function shouldTightenBlanksOnOpen(record){
+ if(!record||record.manualEdit)return false;
+ if(shouldResegmentOnOpen(record))return false;
+ return blanksLookLoose(record.sentences||[]);
 }
 function settlePlayTime(restart){
  if(playMark==null)return;
@@ -1653,14 +1669,21 @@ async function openRecording(id,mode){
     setWork('Transcribing speech after long pauses…',null);
     await fillTranscriptGaps(sentences,samples,16000,mine);
     if(mine!==job)return;
-    refinePrompts(sentences);
    }
+   tightenBlankEdges(sentences,samples,16000);
+   refinePrompts(sentences);
    setWork('Marking speakers…',100);
    assignSpeakers(sentences,samples,16000);
    blankPass=1;
    silencePass=3;
    analysisVersion=ANALYSIS;
    await flushRecording();
+  }else if(shouldTightenBlanksOnOpen(record)){
+   setWork('Tightening blank edges…',null);
+   const samples=await audioTo16k(audio.blob);
+   if(mine!==job)return;
+   sampleCache={id,samples};
+   if(tightenBlankEdges(sentences,samples,16000))await flushRecording();
   }
   if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
@@ -2024,6 +2047,108 @@ function repairSplitAcrossBlank(list){
  }
  return changed;
 }
+function sampleRmsAt(samples,rate,time){
+ const hop=Math.max(1,Math.round(rate*0.02));
+ const index=Math.max(0,Math.min(samples.length-hop,Math.floor(Number(time)*rate)));
+ let sum=0;
+ for(let i=index;i<index+hop;i++)sum+=samples[i]*samples[i];
+ return Math.sqrt(sum/hop);
+}
+function regionPeak(samples,rate,from,to){
+ let peak=0;
+ const start=Math.max(0,Number(from)||0);
+ const stop=Math.max(start+0.05,Number(to)||start);
+ for(let t=start;t<stop;t+=0.02){
+  const value=sampleRmsAt(samples,rate,t);
+  if(value>peak)peak=value;
+ }
+ return peak;
+}
+function speechEndBeforeQuiet(samples,rate,from,limit,floor){
+ const cut=floor||Math.max(0.008,regionPeak(samples,rate,Math.max(0,from-0.4),Math.min(limit,from+4))*0.22);
+ let t=Math.max(0,Number(from)||0);
+ let quiet=0;
+ let lastSpeech=t;
+ const stop=Math.max(t,Number(limit)||t);
+ while(t+0.02<stop){
+  if(sampleRmsAt(samples,rate,t)>=cut){
+   quiet=0;
+   lastSpeech=t+0.02;
+  }else{
+   quiet+=0.02;
+   if(quiet>=0.35)return roundTime(lastSpeech);
+  }
+  t+=0.02;
+ }
+ return roundTime(Math.min(stop,lastSpeech));
+}
+function trailingSpeechOnset(samples,rate,from,to,floor){
+ // Walk backward from `to` to find where trailing speech inside a blank begins.
+ let t=Math.max(from,to-0.02);
+ if(sampleRmsAt(samples,rate,t)<floor&&sampleRmsAt(samples,rate,Math.max(from,t-0.04))<floor)return null;
+ while(t>from+0.05){
+  t-=0.02;
+  if(sampleRmsAt(samples,rate,t)<floor){
+   let quiet=0.02;
+   let at=t;
+   while(at>from+0.05&&sampleRmsAt(samples,rate,at-0.02)<floor){
+    at-=0.02;
+    quiet+=0.02;
+    if(quiet>=0.25)return roundTime(t+0.02);
+   }
+   t=at;
+  }
+ }
+ return roundTime(from);
+}
+function tightenBlankEdges(list,samples,sampleRate){
+ // Blank bounds must not keep the previous line's ending or the next line's onset.
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate)return false;
+ let changed=false;
+ for(let i=0;i<list.length;i++){
+  const blank=list[i];
+  if(!blank||!blank.blank||blank.end-blank.start<1.2)continue;
+  const prev=list[i-1];
+  const next=list[i+1];
+  let peak=0;
+  if(prev&&!prev.blank)peak=Math.max(peak,regionPeak(samples,rate,prev.start,prev.end));
+  if(next&&!next.blank)peak=Math.max(peak,regionPeak(samples,rate,next.start,next.end));
+  if(peak<0.008)peak=regionPeak(samples,rate,blank.start,blank.end);
+  const floor=Math.max(0.008,peak*0.2);
+  if(prev&&!prev.blank){
+   const leadLoud=sampleRmsAt(samples,rate,blank.start)>=floor||sampleRmsAt(samples,rate,blank.start+0.04)>=floor;
+   if(leadLoud){
+    const cut=speechEndBeforeQuiet(samples,rate,blank.start,Math.max(blank.start+0.2,blank.end-0.8),floor);
+    if(cut>blank.start+0.04&&cut<blank.end-0.8){
+     prev.end=cut;
+     blank.start=cut;
+     changed=true;
+    }
+   }
+  }
+  if(next&&!next.blank){
+   const trailLoud=sampleRmsAt(samples,rate,blank.end-0.02)>=floor||sampleRmsAt(samples,rate,Math.max(blank.start,blank.end-0.06))>=floor;
+   if(trailLoud){
+    const onset=trailingSpeechOnset(samples,rate,blank.start+0.8,blank.end,floor);
+    if(onset!=null&&onset<blank.end-0.04&&onset>blank.start+0.8){
+     blank.end=onset;
+     next.start=onset;
+     changed=true;
+    }
+   }
+  }
+  if(blank.end-blank.start<0.8&&prev&&next&&!prev.blank&&!next.blank){
+   const mid=roundTime(prev.end+(next.start-prev.end)/2);
+   prev.end=mid;
+   next.start=mid;
+   list.splice(i,1);
+   changed=true;
+   i--;
+  }
+ }
+ return changed;
+}
 function cutSentences(source,samples,sampleRate,duration){
  // Cut on the decoded 16 kHz timeline: share gaps, carve long quiet runs,
  // and never reuse one line's text on speech after a long pause.
@@ -2049,6 +2174,7 @@ function cutSentences(source,samples,sampleRate,duration){
  const carved=carveSilence(next,samples,rate);
  if(carved)next=carved;
  repairSplitAcrossBlank(next);
+ tightenBlankEdges(next,samples,rate);
  refinePrompts(next);
  return next;
 }
@@ -3885,6 +4011,7 @@ async function retranscribeSpan(index){
   const patch=carved||spaced;
   if(patch.some(item=>item&&item.needsTranscript))await fillTranscriptGaps(patch,samples,16000,mine);
   if(mine!==job)return;
+  tightenBlankEdges(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   touchManual();
@@ -4017,8 +4144,9 @@ async function startJob(file){
    setWork('Transcribing speech after long pauses…',null);
    await fillTranscriptGaps(sentences,samples,16000,mine);
    if(mine!==job)return;
-   refinePrompts(sentences);
   }
+  tightenBlankEdges(sentences,samples,16000);
+  refinePrompts(sentences);
   blankPass=1;
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
