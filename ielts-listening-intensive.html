@@ -1627,12 +1627,13 @@ async function fillFileSwitch(){
  let records=[];
  try{records=await listRecordings()}catch(_){}
  select.replaceChildren();
- if(!records.length){select.hidden=true;paintPlayed();return}
+ const pending=(!currentId&&(phase==='work'||phase==='review')&&el('recordName')?el('recordName').value.trim():'');
+ if(!records.length&&!pending){select.hidden=true;paintPlayed();return}
  select.hidden=false;
  if(!currentId){
   const blank=document.createElement('option');
   blank.value='';
-  blank.textContent='Choose a recording';
+  blank.textContent=pending||'Choose a recording';
   select.append(blank);
  }
  records.forEach(record=>{
@@ -4423,6 +4424,9 @@ async function startJob(file){
  const mine=++job;
  stopAudio();
  clearPlayedSave();
+ clearTimeout(saveTimer);
+ saveTimer=0;
+ const pendingName=stem(file);
  if(currentId){
   writePlace(cursor);
   settlePlayTime(false);
@@ -4435,14 +4439,19 @@ async function startJob(file){
   playedMs=0;
   playMark=null;
   playSavedAt=0;
+  el('recordName').value=pendingName;
   paintPlayed();
-  updateRecording(previous,patch);
+  fillFileSwitch();
+  await updateRecording(previous,patch);
  }else{
   playedMs=0;
   playMark=null;
   playSavedAt=0;
+  el('recordName').value=pendingName;
   paintPlayed();
+  fillFileSwitch();
  }
+ if(mine!==job)return;
  clearOpen();
  downloads.clear();
  transcribeMs=null;
@@ -4451,7 +4460,7 @@ async function startJob(file){
  workReturn='upload';
  sampleCache={id:null,samples:null};
  show('work');
- setWork('Preparing the recording…',null);
+ setWork('Preparing '+pendingName+'…',null);
  try{
   const duration=await attachTrack(file);
   if(mine!==job)return;
@@ -4524,7 +4533,7 @@ async function startJob(file){
   setWork('Marking speakers…',100);
   assignSpeakers(sentences,samples,16000);
   try{
-   const name=stem(file);
+   const name=pendingName||stem(file);
    currentId=await createRecording(file,name,cutDur,transcribeMs);
    sampleCache.id=currentId;
    playedMs=0;
@@ -4539,11 +4548,14 @@ async function startJob(file){
    el('saveNote').hidden=true;
    el('saveNote').textContent='';
    fillGroupSuggestions(await listRecordings().catch(()=>[]));
+   await fillFileSwitch();
    paintPlayed();
   }catch(_){
    if(mine!==job)return;
    currentId=null;
+   el('recordName').value=pendingName||stem(file);
    paintPlayed();
+   await fillFileSwitch();
    el('nameFields').hidden=true;
    el('saveNote').hidden=false;
    el('saveNote').className='note warn';
