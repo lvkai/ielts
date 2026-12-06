@@ -1683,7 +1683,9 @@ async function openRecording(id,mode){
    const samples=await audioTo16k(audio.blob);
    if(mine!==job)return;
    sampleCache={id,samples};
-   if(tightenBlankEdges(sentences,samples,16000))await flushRecording();
+   tightenBlankEdges(sentences,samples,16000);
+   tightenBlankEdges(sentences,samples,16000);
+   await flushRecording();
   }
   if(mine!==job)return;
   cursor=clampIndex(savedIndex(id,record.place));
@@ -2101,6 +2103,14 @@ function trailingSpeechOnset(samples,rate,from,to,floor){
  }
  return roundTime(from);
 }
+function edgeSpeechIn(samples,rate,from,to,floor){
+ const start=Math.max(0,Number(from)||0);
+ const stop=Math.max(start,Number(to)||start);
+ for(let t=start;t<stop;t+=0.02){
+  if(sampleRmsAt(samples,rate,t)>=floor)return true;
+ }
+ return false;
+}
 function tightenBlankEdges(list,samples,sampleRate){
  // Blank bounds must not keep the previous line's ending or the next line's onset.
  const rate=sampleRate||16000;
@@ -2115,25 +2125,36 @@ function tightenBlankEdges(list,samples,sampleRate){
   if(prev&&!prev.blank)peak=Math.max(peak,regionPeak(samples,rate,prev.start,prev.end));
   if(next&&!next.blank)peak=Math.max(peak,regionPeak(samples,rate,next.start,next.end));
   if(peak<0.008)peak=regionPeak(samples,rate,blank.start,blank.end);
-  const floor=Math.max(0.008,peak*0.2);
+  // Soft edge floor: sentence tails are much quieter than the line peak.
+  const floor=Math.max(0.006,peak*0.1);
   if(prev&&!prev.blank){
-   const leadLoud=sampleRmsAt(samples,rate,blank.start)>=floor||sampleRmsAt(samples,rate,blank.start+0.04)>=floor;
-   if(leadLoud){
-    const cut=speechEndBeforeQuiet(samples,rate,blank.start,Math.max(blank.start+0.2,blank.end-0.8),floor);
-    if(cut>blank.start+0.04&&cut<blank.end-0.8){
-     prev.end=cut;
-     blank.start=cut;
+   const probeTo=Math.min(blank.end-0.8,blank.start+1.4);
+   if(edgeSpeechIn(samples,rate,Math.max(0,blank.start-0.04),probeTo,floor)){
+    const cut=speechEndBeforeQuiet(samples,rate,Math.max(prev.start+0.2,blank.start-0.08),probeTo,floor);
+    const at=roundTime(Math.max(blank.start,cut+0.04));
+    if(at>blank.start+0.02&&at<blank.end-0.8){
+     prev.end=at;
+     blank.start=at;
      changed=true;
+    }else if(cut>prev.end+0.02&&cut<=blank.start+0.02){
+     // Speech ends just past the old boundary — still move blank off it.
+     const edge=roundTime(Math.min(blank.end-0.8,Math.max(blank.start+0.08,cut+0.06)));
+     if(edge>blank.start+0.02){
+      prev.end=edge;
+      blank.start=edge;
+      changed=true;
+     }
     }
    }
   }
   if(next&&!next.blank){
-   const trailLoud=sampleRmsAt(samples,rate,blank.end-0.02)>=floor||sampleRmsAt(samples,rate,Math.max(blank.start,blank.end-0.06))>=floor;
-   if(trailLoud){
+   const probeFrom=Math.max(blank.start+0.8,blank.end-1.4);
+   if(edgeSpeechIn(samples,rate,probeFrom,blank.end+0.04,floor)){
     const onset=trailingSpeechOnset(samples,rate,blank.start+0.8,blank.end,floor);
-    if(onset!=null&&onset<blank.end-0.04&&onset>blank.start+0.8){
-     blank.end=onset;
-     next.start=onset;
+    if(onset!=null&&onset<blank.end-0.02&&onset>blank.start+0.8){
+     const at=roundTime(Math.max(blank.start+0.8,onset-0.04));
+     blank.end=at;
+     next.start=at;
      changed=true;
     }
    }
