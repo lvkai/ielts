@@ -6,7 +6,7 @@ alwaysApply: true
 Do not rewrite saved intensive-listening recordings on open, except the narrow case below.
 
 - Opening a saved recording must load its stored sentences as-is by default.
-- Exceptions when `manualEdit` is false: (1) created within the last hour, or (2) a line is clearly split across a long blank by continuation text — then re-run sentence cutting on open. Also, if blanks sit between speech lines, tighten blank edges on open so they do not keep neighboring speech time.
+- Exceptions when `manualEdit` is false: (1) created within the last hour, or (2) a line is clearly split across a long blank by continuation text — then re-run sentence cutting on open. Also, if blanks sit between speech lines, tighten blank edges on open so they do not keep neighboring speech time. If a short subtitle repeats on a nearly silent neighbor, drop that quiet duplicate on open.
 - Manual edits include text changes, split/merge, boundary nudges, speaker/prompt changes, flags, dictation drafts, and stretch re-transcription.
 - Do not auto-rewrite recordings the user has already edited.
 - New-file transcription and explicit user actions may still create or change sentences.
