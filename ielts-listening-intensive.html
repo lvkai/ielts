@@ -1948,14 +1948,29 @@ function gapMostlyQuiet(samples,rate,from,to){
  }
  return n>0&&quiet/n>=0.62&&loud/n<=0.22;
 }
+function wordCount(text){
+ return String(text||'').split(/\s+/).filter(Boolean).length;
+}
+function textNeed(text){
+ return Math.max(0.6,wordCount(text)*0.2);
+}
+function isPackedSentence(sentence){
+ if(!sentence||sentence.blank)return false;
+ const words=wordCount(sentence.text);
+ const dur=sentence.end-sentence.start;
+ return words>=5&&dur<Math.max(0.55,words*0.155);
+}
 function clipSpeechEdges(list,samples,sampleRate){
  // Pull Whisper padding off speech lines so real pauses show up as gaps.
+ // Do not touch packed lines — their Whisper times are wrong and trimming
+ // would leave long text on a tiny quiet sliver.
  const rate=sampleRate||16000;
  if(!list||!samples||samples.length<rate)return false;
  let changed=false;
  for(let i=0;i<list.length;i++){
   const sentence=list[i];
   if(!sentence||sentence.blank||sentence.end-sentence.start<0.7)continue;
+  if(isPackedSentence(sentence))continue;
   const floor=Math.max(0.008,regionPeak(samples,rate,sentence.start,sentence.end)*0.22);
   const onset=nextSpeechOnset(samples,rate,sentence.start,sentence.end,floor);
   const finish=speechEndBeforeQuiet(samples,rate,Math.max(sentence.start,onset),sentence.end,floor);
@@ -1972,6 +1987,55 @@ function clipSpeechEdges(list,samples,sampleRate){
    sentence.end=end;
    changed=true;
   }
+ }
+ return changed;
+}
+function repairPackedTiming(list,samples,sampleRate){
+ // Whisper sometimes crams a full sentence into a ~0.3s quiet stamp. Borrow
+ // following audio that has surplus duration so the subtitle covers real speech.
+ const rate=sampleRate||16000;
+ if(!list||!samples||samples.length<rate)return false;
+ let changed=false;
+ for(let i=0;i<list.length;i++){
+  const cur=list[i];
+  if(!isPackedSentence(cur))continue;
+  let j=i+1;
+  while(j<list.length&&list[j]&&list[j].blank)j++;
+  if(j>=list.length||!list[j]||list[j].blank)continue;
+  const next=list[j];
+  const need=textNeed(cur.text);
+  const nextNeed=textNeed(next.text);
+  const spanEnd=next.end;
+  if(spanEnd-cur.start<need+Math.min(1.2,nextNeed*0.6))continue;
+  const floor=Math.max(0.008,regionPeak(samples,rate,cur.start,spanEnd)*0.2);
+  const onset=nextSpeechOnset(samples,rate,Math.max(0,cur.start-0.05),spanEnd,floor);
+  if(!(onset<spanEnd-0.6))continue;
+  const keepForNext=Math.max(0.7,Math.min(nextNeed*1.05,(spanEnd-onset)*0.42));
+  let cut=Math.min(spanEnd-keepForNext,onset+need*1.15);
+  const quietAt=speechEndBeforeQuiet(samples,rate,onset+Math.max(0.7,need*0.5),Math.min(spanEnd-0.5,onset+need*1.4),floor);
+  if(quietAt>onset+0.6&&quietAt<=cut+0.35)cut=quietAt;
+  cut=roundTime(Math.max(cur.start+0.55,Math.min(cut,spanEnd-0.55)));
+  if(cut<=cur.end+0.15)continue;
+  if(j>i+1){
+   list.splice(i+1,j-i-1);
+   j=i+1;
+  }
+  if(i>0&&list[i-1])cur.start=Math.max(roundTime(list[i-1].end),roundTime(Math.min(cur.start,onset-0.05)));
+  else cur.start=roundTime(Math.min(cur.start,Math.max(0,onset-0.05)));
+  cur.end=cut;
+  next.start=cut;
+  const nextOnset=nextSpeechOnset(samples,rate,cut,next.end,floor);
+  if(nextOnset>cut+0.2&&nextOnset<next.end-0.35){
+   if(nextOnset-cut>=2){
+    list.splice(j,0,blankSentence(cut,nextOnset));
+    next.start=nextOnset;
+   }else{
+    const mid=roundTime(cut+(nextOnset-cut)/2);
+    cur.end=mid;
+    next.start=mid;
+   }
+  }
+  changed=true;
  }
  return changed;
 }
@@ -3974,6 +4038,7 @@ async function retranscribeSpan(index){
   built.forEach(item=>{
    if(!item.blank&&!item.prompt&&item.text.trim()&&speaker)item.speaker=speaker;
   });
+  repairPackedTiming(built,samples,16000);
   clipSpeechEdges(built,samples,16000);
   const spaced=shareGaps(built,true,samples,16000);
   const carved=carveSilence(spaced,samples,16000);
@@ -3982,6 +4047,7 @@ async function retranscribeSpan(index){
   reshapeBlanks(patch,samples,16000);
   mendBrokenSentences(patch);
   shareShortQuiets(patch,samples,16000);
+  repairPackedTiming(patch,samples,16000);
   refinePrompts(patch);
   sentences.splice(index,1,...patch);
   remember();
@@ -4103,6 +4169,7 @@ async function startJob(file){
   clampSentences(duration);
   dropBlankThanks(sentences,samples,16000);
   blankPass=1;
+  repairPackedTiming(sentences,samples,16000);
   clipSpeechEdges(sentences,samples,16000);
   sentences=shareGaps(sentences,false,samples,16000);
   const carved=carveSilence(sentences,samples,16000);
@@ -4111,6 +4178,7 @@ async function startJob(file){
   reshapeBlanks(sentences,samples,16000);
   mendBrokenSentences(sentences);
   shareShortQuiets(sentences,samples,16000);
+  repairPackedTiming(sentences,samples,16000);
   refinePrompts(sentences);
   silencePass=3;
   if(!sentences.length)throw new Error('No speech was found in this recording.');
