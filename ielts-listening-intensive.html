@@ -912,6 +912,7 @@ let currentId=null;
 let playedMs=0;
 let playMark=null;
 let playSaveTimer=null;
+let playPaintTimer=0;
 let playSavedAt=0;
 let sampleCache={id:null,samples:null};
 let playCtx=null;
@@ -1561,12 +1562,27 @@ function settlePlayTime(restart){
   playedMs+=delta;
   addDailyPlay(delta);
  }
+ if(!restart)clearPlayPaint();
  paintPlayed();
+}
+function clearPlayPaint(){
+ clearInterval(playPaintTimer);
+ playPaintTimer=0;
+}
+function resetPlayMark(){
+ playMark=null;
+ clearPlayPaint();
 }
 function startPlayClock(){
  if(!currentId)return;
  if(playMark==null)playMark=performance.now();
  paintPlayed();
+ if(!playPaintTimer){
+  playPaintTimer=setInterval(()=>{
+   if(playMark==null){clearPlayPaint();return}
+   paintPlayed();
+  },1000);
+ }
 }
 function clearPlayedSave(){
  clearTimeout(playSaveTimer);
@@ -1809,7 +1825,7 @@ async function renderLibrary(){
    await deleteRecording(record.id);
    forgetPlace(record.id);
    selectedIds.delete(record.id);
-   if(currentId===record.id){currentId=null;playedMs=0;playMark=null;sentences=[];paintPlayed();syncPager()}
+   if(currentId===record.id){currentId=null;playedMs=0;resetPlayMark();sentences=[];paintPlayed();syncPager()}
    renderLibrary();
   });
   actions.append(edit,listen,practice,remove);
@@ -1834,13 +1850,13 @@ async function openRecording(id,mode){
   if(silencePass)patch.silencePass=silencePass;
   currentId=null;
   playedMs=0;
-  playMark=null;
+  resetPlayMark();
   playSavedAt=0;
   paintPlayed();
   await updateRecording(previous,patch);
  }else{
   playedMs=0;
-  playMark=null;
+  resetPlayMark();
   playSavedAt=0;
   paintPlayed();
  }
@@ -1857,7 +1873,7 @@ async function openRecording(id,mode){
   if(mine!==job)return;
   currentId=id;
   playedMs=Math.max(0,Number(record.playedMs)||0);
-  playMark=null;
+  resetPlayMark();
   playSavedAt=0;
   paintPlayed();
   if(sampleCache.id!==id)sampleCache={id:null,samples:null};
@@ -3427,6 +3443,8 @@ function playSegment(from,to,token,onReady,onEnd){
    source.start(0,start,span);
    onReady(true);
    startPlayClock();
+   if(phase==='practice')paintTransport();
+   else if(phase==='player')paintPlayerButton();
    const tick=()=>{
     if(token!==loopToken||finished)return;
     if(scrubbing){loopTimer=setTimeout(tick,40);return}
@@ -4179,8 +4197,7 @@ function showOriginal(show){
  else{el('reveal').hidden=true;paintLyricLine(el('reveal'),'')}
 }
 function paintTransport(){
- const sounding=phase==='practice'&&!paused&&playSeg.alive;
- const active=sounding||(phase==='practice'&&!paused&&betweenRepeats);
+ const active=phase==='practice'&&!paused&&(playSeg.alive||playbackLive||betweenRepeats);
  setButtonIcon(el('pause'),active?'pause':'play',active?'Pause':'Play');
  el('pause').setAttribute('aria-pressed',paused?'true':'false');
 }
@@ -4492,7 +4509,7 @@ async function startJob(file){
   if(silencePass)patch.silencePass=silencePass;
   currentId=null;
   playedMs=0;
-  playMark=null;
+  resetPlayMark();
   playSavedAt=0;
   el('recordName').value=pendingName;
   syncRecordGroupField(pendingGroup);
@@ -4501,7 +4518,7 @@ async function startJob(file){
   await updateRecording(previous,patch);
  }else{
   playedMs=0;
-  playMark=null;
+  resetPlayMark();
   playSavedAt=0;
   el('recordName').value=pendingName;
   syncRecordGroupField(pendingGroup);
@@ -4594,7 +4611,7 @@ async function startJob(file){
    currentId=await createRecording(file,name,cutDur,transcribeMs);
    sampleCache.id=currentId;
    playedMs=0;
-   playMark=null;
+   resetPlayMark();
    manualEdit=false;
    recordCreated=Date.now();
    analysisVersion=ANALYSIS;
