@@ -3510,7 +3510,8 @@ function loopSentence(sentence,startAt,index){
    if(plays>=repeatLimit()){playbackLive=false;betweenRepeats=false}
    else betweenRepeats=true;
    paintTransport();
-   paintFileBar();
+   // Keep the scrubber on the sentence end during the repeat gap.
+   paintFileBar(to);
    if(!playbackLive||paused)return;
    loopTimer=setTimeout(()=>{if(token!==loopToken)return;if(paused)return;play()},repeatGapMs());
   });
@@ -3534,7 +3535,7 @@ function playOnce(sentence,done,startAt,index){
   finished=true;
   playbackLive=false;
   paintTransport();
-  paintFileBar();
+  paintFileBar(to);
   done();
  });
 }
