@@ -884,6 +884,7 @@ let transcribeMs=null;
 let blankPass=0;
 let silencePass=0;
 let manualEdit=false;
+let openGroup='';
 let recordCreated=0;
 let job=0;
 let cursor=0;
@@ -997,11 +998,20 @@ function groupForNewRecording(){
  if(filter==='ungrouped')return '';
  const named=groupNameFromFilter(filter);
  if(named)return named;
- return currentGroup();
+ return '';
 }
 function syncRecordGroupField(group){
  if(!el('recordGroup'))return;
  el('recordGroup').value=normalizeGroup(group);
+}
+function setOpenGroup(group){
+ openGroup=normalizeGroup(group);
+ syncRecordGroupField(openGroup);
+}
+function groupToSave(){
+ // Prefer the remembered open-recording group. The editor field is only a
+ // display/edit surface and must not pick up the library filter selection.
+ return openGroup;
 }
 function stem(file){
  const name=String(file&&file.name||'').replace(/\.[^.]+$/,'').trim();
@@ -1037,11 +1047,10 @@ function readGroupFilter(){
  return 'all';
 }
 function writeGroupFilter(value){
+ // Only change the library/file-switch filter. Do not rewrite the open
+ // recording's Group field — that was moving saved recordings between groups.
  groupFilter=value==='all'||value==='ungrouped'||String(value).slice(0,2)==='g:'?value:'all';
  try{localStorage.setItem(GROUP_FILTER_KEY,groupFilter)}catch(_){}
- const named=groupNameFromFilter(groupFilter);
- if(named)syncRecordGroupField(named);
- else if(groupFilter==='ungrouped')syncRecordGroupField('');
 }
 function matchesGroupFilter(record){
  const filter=readGroupFilter();
@@ -1166,7 +1175,7 @@ async function setSelectedGroup(){
  if(typed==null)return;
  const group=normalizeGroup(typed);
  for(const id of ids){
-  if(currentId===id&&el('recordGroup'))el('recordGroup').value=group;
+  if(currentId===id)setOpenGroup(group);
   await updateRecording(id,{group});
  }
  if(group)writeGroupFilter(groupFilterKey(group));
@@ -1618,7 +1627,7 @@ function flushRecording(){
  if(!currentId)return Promise.resolve();
  settlePlayTime(playSeg.alive||!!(el('track')&&!el('track').paused&&!el('track').ended));
   const id=currentId;
-  const patch={name:currentName(),group:currentGroup(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
+  const patch={name:currentName(),group:groupToSave(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -1844,7 +1853,7 @@ async function openRecording(id,mode){
   writePlace(cursor);
   settlePlayTime(false);
   const previous=currentId;
-  const patch={name:currentName(),group:currentGroup(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
+  const patch={name:currentName(),group:groupToSave(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -1885,7 +1894,7 @@ async function openRecording(id,mode){
   recordCreated=Number(record.created)||0;
   if(!sentences.length)throw new Error('That saved recording has no sentences.');
   el('recordName').value=record.name||'Recording';
-  syncRecordGroupField(recordGroupName(record));
+  setOpenGroup(recordGroupName(record));
   if(!matchesGroupFilter(record)){
    const group=recordGroupName(record);
    writeGroupFilter(group?groupFilterKey(group):'ungrouped');
@@ -4503,7 +4512,7 @@ async function startJob(file){
   writePlace(cursor);
   settlePlayTime(false);
   const previous=currentId;
-  const patch={name:currentName(),group:currentGroup(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
+  const patch={name:currentName(),group:groupToSave(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
   if(analysisVersion)patch.analysis=analysisVersion;
   if(blankPass)patch.blankPass=blankPass;
   if(silencePass)patch.silencePass=silencePass;
@@ -4512,7 +4521,7 @@ async function startJob(file){
   resetPlayMark();
   playSavedAt=0;
   el('recordName').value=pendingName;
-  syncRecordGroupField(pendingGroup);
+  setOpenGroup(pendingGroup);
   paintPlayed();
   fillFileSwitch();
   await updateRecording(previous,patch);
@@ -4521,7 +4530,7 @@ async function startJob(file){
   resetPlayMark();
   playSavedAt=0;
   el('recordName').value=pendingName;
-  syncRecordGroupField(pendingGroup);
+  setOpenGroup(pendingGroup);
   paintPlayed();
   fillFileSwitch();
  }
@@ -4617,7 +4626,7 @@ async function startJob(file){
    analysisVersion=ANALYSIS;
    if(mine!==job)return;
    el('recordName').value=name;
-   syncRecordGroupField(groupForNewRecording());
+   setOpenGroup(groupForNewRecording());
    el('nameFields').hidden=false;
    el('saveNote').hidden=true;
    el('saveNote').textContent='';
@@ -4739,10 +4748,17 @@ el('recordName').addEventListener('blur',()=>{
  if(!el('recordName').value.trim())el('recordName').value='Recording';
  flushRecording();
 });
-el('recordGroup').addEventListener('input',()=>remember());
-el('recordGroup').addEventListener('change',()=>flushRecording());
+el('recordGroup').addEventListener('input',()=>{
+ openGroup=currentGroup();
+ remember();
+});
+el('recordGroup').addEventListener('change',()=>{
+ openGroup=currentGroup();
+ flushRecording();
+});
 el('recordGroup').addEventListener('blur',()=>{
- if(el('recordGroup'))el('recordGroup').value=currentGroup();
+ openGroup=currentGroup();
+ syncRecordGroupField(openGroup);
  flushRecording();
 });
 el('fileScrub').addEventListener('pointerdown',event=>{
