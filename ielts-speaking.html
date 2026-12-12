@@ -40,9 +40,9 @@
 .history-log-day-stats{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 .history-log-part{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;padding:10px 16px;border-bottom:1px solid #eef2f6;font-size:13px;font-weight:650}
 .history-log-part span:last-child{margin-left:auto;color:#315782;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
-.history-log-summary{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;column-gap:18px}
+.history-log-summary{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;column-gap:18px}
 .history-log-summary>.history-log-day,.history-log-summary>.history-log-part{display:grid;grid-template-columns:subgrid;grid-column:1 / -1;align-items:baseline}
-.history-log-count,.history-log-duration{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.history-log-count,.history-log-recordings,.history-log-duration{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .history-log-summary>.history-log-part .history-log-duration{margin-left:0}
 .history-log-row{display:grid;grid-template-columns:minmax(108px,132px) minmax(0,1fr);gap:12px;width:100%;padding:10px 16px;border:0;border-bottom:1px solid #eef2f6;background:#fff;text-align:left;color:inherit;cursor:pointer}
 .history-log-row:hover{background:#f8fbff}
@@ -2191,14 +2191,30 @@ function formatPracticeClock(at){
 function formatPracticeCount(count){
  return count+' question'+(count===1?'':'s');
 }
-function appendPracticeColumns(parent,count,seconds){
+function formatRecordingCount(count){
+ return count+' recording'+(count===1?'':'s');
+}
+function uniquePracticeQuestions(rows){
+ const keys=new Set();
+ for(const row of rows||[])if(row&&row.key)keys.add(row.key);
+ return keys.size;
+}
+function practiceSecondsTotal(rows){
+ let seconds=0;
+ for(const row of rows||[])if(Number.isFinite(row.seconds)&&row.seconds>0)seconds+=row.seconds;
+ return seconds;
+}
+function appendPracticeColumns(parent,questionsCount,recordingsCount,seconds){
  const questions=document.createElement('span');
  questions.className='history-log-count';
- questions.textContent=formatPracticeCount(count);
+ questions.textContent=formatPracticeCount(questionsCount);
+ const recordings=document.createElement('span');
+ recordings.className='history-log-recordings';
+ recordings.textContent=formatRecordingCount(recordingsCount);
  const duration=document.createElement('span');
  duration.className='history-log-duration';
  duration.textContent=formatRecordedTime(seconds);
- parent.append(questions,duration);
+ parent.append(questions,recordings,duration);
 }
 function topicBank(part,topic){
  const basic=part===1?part1BasicNames:basicTopicNames;
@@ -2226,13 +2242,15 @@ function renderPracticeHistoryDialog(){
  list.className='history-log'+(historyViewPart==='date'||historyViewPart==='part'?' history-log-summary':'');
  if(historyViewPart==='part'){
   const parts=[];
-  let questions=0,totalSeconds=0;
+  let questions=0,recordings=0,totalSeconds=0;
   for(const part of [1,2,3]){
    const partRows=rows.filter(row=>row.part===part);
-   let seconds=0;
-   for(const row of partRows)if(Number.isFinite(row.seconds)&&row.seconds>0)seconds+=row.seconds;
-   parts.push({part,count:partRows.length,seconds});
-   questions+=partRows.length;
+   const questionCount=uniquePracticeQuestions(partRows);
+   const recordingCount=partRows.length;
+   const seconds=practiceSecondsTotal(partRows);
+   parts.push({part,questions:questionCount,recordings:recordingCount,seconds});
+   questions+=questionCount;
+   recordings+=recordingCount;
    totalSeconds+=seconds;
   }
   const heading=document.createElement('h4');
@@ -2240,7 +2258,7 @@ function renderPracticeHistoryDialog(){
   const totalLabel=document.createElement('span');
   totalLabel.textContent='Total';
   heading.append(totalLabel);
-  appendPracticeColumns(heading,questions,totalSeconds);
+  appendPracticeColumns(heading,questions,recordings,totalSeconds);
   list.append(heading);
   for(const part of parts){
    const line=document.createElement('div');
@@ -2248,7 +2266,7 @@ function renderPracticeHistoryDialog(){
    const name=document.createElement('span');
    name.textContent='Part '+part.part;
    line.append(name);
-   appendPracticeColumns(line,part.count,part.seconds);
+   appendPracticeColumns(line,part.questions,part.recordings,part.seconds);
    list.append(line);
   }
   els.practiceHistoryBody.replaceChildren(list);
@@ -2269,18 +2287,18 @@ function renderPracticeHistoryDialog(){
   heading.className='history-log-day';
   const label=document.createElement('span');
   label.textContent=formatPracticeDay(day.at);
-  let totalSeconds=0;
-  for(const row of day.rows)if(Number.isFinite(row.seconds)&&row.seconds>0)totalSeconds+=row.seconds;
-  const count=day.rows.length;
+  const totalSeconds=practiceSecondsTotal(day.rows);
+  const recordingCount=day.rows.length;
+  const questionCount=uniquePracticeQuestions(day.rows);
   if(historyViewPart==='date'){
    heading.append(label);
-   appendPracticeColumns(heading,count,totalSeconds);
+   appendPracticeColumns(heading,questionCount,recordingCount,totalSeconds);
    list.append(heading);
    continue;
   }
   const stats=document.createElement('span');
   stats.className='history-log-day-stats';
-  stats.textContent=formatPracticeCount(count)+' · '+formatRecordedTime(totalSeconds);
+  stats.textContent=formatPracticeCount(questionCount)+' · '+formatRecordingCount(recordingCount)+' · '+formatRecordedTime(totalSeconds);
   heading.append(label,stats);
   list.append(heading);
   for(const row of day.rows){
