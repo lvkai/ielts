@@ -50,20 +50,28 @@ h1{margin:8px 0 0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-heig
 .library-item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .library-main{flex:1;min-width:0}.library-main strong{display:block;font-size:15px}.library-main span{color:var(--muted);font-size:12px}
 .library-actions{display:flex;gap:8px;flex-wrap:wrap}
-.name-field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;max-width:420px}.name-field span{font-size:12px;font-weight:750;color:var(--muted)}.name-field input{border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px}
-.review-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
-.count{margin:0;color:var(--muted);font-size:13px;font-weight:750}
-.sentence{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;background:#fbfcfe}
-.sentence.now{border-color:#9bb6de;box-shadow:0 0 0 3px #315eea14}
-.sentence-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
-.sentence-top b{font-variant-numeric:tabular-nums}
-.meta{color:var(--muted);font-size:12px;font-weight:650}
-.fields{display:grid;gap:8px}.fields label{display:grid;gap:4px;font-size:12px;font-weight:750;color:var(--muted)}
-.fields textarea,.fields input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
-.fields textarea{min-height:58px;resize:vertical;line-height:1.45}
-.fields .ipa{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:15px}
-.row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.start-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.name-field{display:flex;align-items:center;gap:8px;margin:0}.name-field span{font-size:12px;color:var(--muted);font-weight:750}.name-field input{width:min(360px,100%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}
+.review-head{display:flex;justify-content:space-between;gap:12px;align-items:end}
+.count{margin:0;color:var(--muted);font-size:13px}
+.list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.sentence{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}.sentence.current{border-color:#b9cbff;box-shadow:0 0 0 3px #315eea18}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.meta b{font-size:13px;font-variant-numeric:tabular-nums}
+.meta-actions{display:grid;grid-template-columns:72px 96px;align-items:center;column-gap:8px;margin-left:auto}
+.play{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;box-sizing:border-box;width:100%;border:1px solid #d8e1f0;background:#fff;color:var(--blue);border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:750}
+.play.playing{background:var(--blue);color:#fff;border-color:var(--blue)}
+.waves{display:flex;flex-direction:column;gap:4px;margin-top:10px}.wave-line{height:32px;border-radius:8px;background:#f3f6fb;overflow:hidden;cursor:context-menu}.wave-line canvas{display:block;height:32px}
+.sentence textarea{width:100%;min-height:68px;resize:none;overflow:hidden;border:1px solid #d6deeb;border-radius:10px;padding:10px 12px;line-height:1.5;color:var(--ink);margin-top:10px}
+.extra-fields{display:grid;gap:8px;margin-top:8px}.extra-fields label{display:grid;gap:4px;font-size:12px;font-weight:750;color:var(--muted)}.extra-fields input{border:1px solid #d6deeb;border-radius:10px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}.extra-fields .ipa{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:15px}
+.tiny{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.tiny>button{border:0;background:none;color:var(--blue);font-size:12px;font-weight:750;padding:0;text-decoration:underline;text-underline-offset:3px}
+.nudge{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:96px;height:28px;border:1px solid #d8e1f0;border-radius:8px;background:#fff;overflow:hidden}
+.nudge span{position:relative;z-index:1;pointer-events:none;color:var(--muted);font-size:12px;font-weight:700;text-align:center}
+.tiny .nudge button{position:absolute;top:0;bottom:0;width:50%;border:0;background:transparent;color:var(--ink);border-radius:0;padding:0 7px;font-size:15px;font-weight:650;line-height:1;text-decoration:none}
+.tiny .nudge button:first-of-type{left:0;text-align:left}
+.tiny .nudge button:last-of-type{right:0;text-align:right}
+.tiny .nudge button:hover:not(:disabled){background:#f6f8fc}
+.start-bar{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:8px;padding:16px 0 4px;background:linear-gradient(transparent,#fff 16px)}
 .practice-layout{display:grid;grid-template-columns:180px 1fr;gap:16px}
 .sentence-nav{display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}
 .jump{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:40px;padding:6px 8px;text-align:left;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700;color:var(--ink)}
@@ -136,7 +144,7 @@ h1{margin:8px 0 0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-heig
    </div>
    <p id="reviewCount" class="count"></p>
   </div>
-  <div id="reviewList"></div>
+  <div id="sentences" class="list"></div>
   <div class="start-bar">
    <button type="button" id="fillMeta" class="secondary">Fill IPA &amp; English</button>
    <button type="button" id="beginShadow" class="primary">Start shadowing</button>
@@ -200,6 +208,15 @@ let micStream=null;
 let recorder=null;
 let recordChunks=[];
 let recording=false;
+let previewIndex=-1;
+const WAVE_BUCKET=160;
+const WAVE_ROW=20;
+const WAVE_HEIGHT=32;
+let wavePeaks=null;
+let waveGain=1;
+let waveKey=null;
+let waveSerial=0;
+let waveBoxWidth=0;
 
 function show(step){
  phase=step;
@@ -230,6 +247,21 @@ function stem(file){
 function clock(sec){
  const s=Math.max(0,Math.floor(Number(sec)||0));
  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function clockFine(seconds){
+ const value=Math.max(0,Number(seconds)||0);
+ const whole=Math.floor(value);
+ const frac=Math.round((value-whole)*10);
+ const base=Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
+ return frac?base+'.'+frac:base;
+}
+function roundTime(value){return Math.round(value*100)/100}
+function sentenceLength(sentence){
+ return Math.max(0,(Number(sentence.end)||0)-(Number(sentence.start)||0));
+}
+function sentenceHeading(index,sentence){
+ const gap='\u00a0\u00a0\u00a0\u00a0';
+ return String(index+1).padStart(2,'0')+gap+clockFine(sentence.start)+' – '+clockFine(sentence.end)+gap+sentenceLength(sentence).toFixed(1)+'s';
 }
 function cleanText(text){
  return String(text||'').replace(/\s+/g,' ').replace(/^[,.;:!?]+/,'').trim();
@@ -397,10 +429,15 @@ function attachAudio(blob){
 function stopAudio(){
  if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
  if(audioEl){try{audioEl.pause()}catch(_){}}
+ if(previewIndex!==-1){
+  previewIndex=-1;
+  paintPreview();
+ }
 }
-function playBounds(from,to){
+function playBounds(from,to,onEnd){
  if(!audioEl)return Promise.resolve();
- stopAudio();
+ if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
+ if(audioEl){try{audioEl.pause()}catch(_){}}
  const start=Math.max(0,Number(from)||0);
  const end=Math.max(start+0.05,Number(to)||start+0.35);
  return new Promise(resolve=>{
@@ -408,6 +445,7 @@ function playBounds(from,to){
    if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
    audioEl.removeEventListener('ended',finish);
    try{audioEl.pause()}catch(_){}
+   if(onEnd)onEnd();
    resolve();
   };
   audioEl.addEventListener('ended',finish);
@@ -602,122 +640,407 @@ async function remember(){
 function updateReviewCount(){
  el('reviewCount').textContent=sentences.length+' sentence'+(sentences.length===1?'':'s');
 }
-function renderReview(){
- const host=el('reviewList');
- host.replaceChildren();
- updateReviewCount();
- sentences.forEach((sentence,index)=>{
-  const card=document.createElement('article');
-  card.className='sentence'+(index===cursor?' now':'');
-  card.dataset.index=String(index);
-  const top=document.createElement('div');
-  top.className='sentence-top';
-  const title=document.createElement('b');
-  title.textContent=String(index+1).padStart(2,'0');
-  const meta=document.createElement('span');
-  meta.className='meta';
-  meta.textContent=clock(sentence.start)+' – '+clock(sentence.end);
-  top.append(title,meta);
-  const fields=document.createElement('div');
-  fields.className='fields';
-  const fr=document.createElement('label');
-  fr.innerHTML='<span>French</span>';
-  const frArea=document.createElement('textarea');
-  frArea.rows=2;frArea.value=sentence.text||'';
-  frArea.addEventListener('input',()=>{sentences[index].text=frArea.value;remember()});
-  fr.append(frArea);
-  const ipa=document.createElement('label');
-  ipa.innerHTML='<span>IPA</span>';
-  const ipaInput=document.createElement('input');
-  ipaInput.className='ipa';ipaInput.value=sentence.ipa||'';
-  ipaInput.addEventListener('input',()=>{sentences[index].ipa=ipaInput.value;remember()});
-  ipa.append(ipaInput);
-  const en=document.createElement('label');
-  en.innerHTML='<span>English</span>';
-  const enInput=document.createElement('input');
-  enInput.value=sentence.en||'';
-  enInput.addEventListener('input',()=>{sentences[index].en=enInput.value;remember()});
-  en.append(enInput);
-  fields.append(fr,ipa,en);
-  const actions=document.createElement('div');
-  actions.className='row-actions';
-  const play=document.createElement('button');
-  play.type='button';play.className='secondary';play.textContent='Play';
-  play.addEventListener('click',()=>{cursor=index;renderReview();playBounds(sentence.start,sentence.end)});
-  const startMinus=document.createElement('button');
-  startMinus.type='button';startMinus.className='secondary';startMinus.textContent='Start −0.1';
-  startMinus.addEventListener('click',()=>nudge(index,'start',-0.1));
-  const startPlus=document.createElement('button');
-  startPlus.type='button';startPlus.className='secondary';startPlus.textContent='Start +0.1';
-  startPlus.addEventListener('click',()=>nudge(index,'start',0.1));
-  const endMinus=document.createElement('button');
-  endMinus.type='button';endMinus.className='secondary';endMinus.textContent='End −0.1';
-  endMinus.addEventListener('click',()=>nudge(index,'end',-0.1));
-  const endPlus=document.createElement('button');
-  endPlus.type='button';endPlus.className='secondary';endPlus.textContent='End +0.1';
-  endPlus.addEventListener('click',()=>nudge(index,'end',0.1));
-  const split=document.createElement('button');
-  split.type='button';split.className='secondary';split.textContent='Split';
-  split.addEventListener('click',()=>splitSentence(index));
-  const merge=document.createElement('button');
-  merge.type='button';merge.className='secondary';merge.textContent='Merge next';
-  merge.disabled=index>=sentences.length-1;
-  merge.addEventListener('click',()=>mergeSentence(index));
-  const fill=document.createElement('button');
-  fill.type='button';fill.className='secondary';fill.textContent='IPA / EN';
-  fill.addEventListener('click',async()=>{
-   fill.disabled=true;
-   try{
-    sentences[index]=await enrichSentence(sentences[index],true);
-    await remember();
-    renderReview();
-   }finally{fill.disabled=false}
+function playButton(index){
+ const play=document.createElement('button');
+ play.type='button';
+ play.className='play';
+ play.dataset.index=String(index);
+ play.textContent='Play';
+ play.setAttribute('aria-pressed','false');
+ play.setAttribute('aria-label','Play sentence '+(index+1));
+ play.addEventListener('click',()=>previewSentence(index));
+ return play;
+}
+function enrichButton(index){
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='play';
+ button.textContent='IPA / EN';
+ button.setAttribute('aria-label','Fill IPA and English for sentence '+(index+1));
+ button.addEventListener('click',async()=>{
+  button.disabled=true;
+  try{
+   sentences[index]=await enrichSentence(sentences[index],true);
+   await remember();
+   renderReview();
+  }finally{button.disabled=false}
+ });
+ return button;
+}
+function edgeControls(index){
+ const make=(label,side)=>{
+  const group=document.createElement('span');
+  group.className='nudge';
+  const name=document.createElement('span');
+  name.textContent=label;
+  const button=(sign,delta)=>{
+   const control=document.createElement('button');
+   control.type='button';
+   control.textContent=sign;
+   control.setAttribute('aria-label','Move '+label.toLowerCase()+' '+(delta<0?'earlier':'later')+' by 0.1 seconds');
+   control.addEventListener('click',()=>nudgeBoundary(index,side,delta));
+   return control;
+  };
+  group.append(button('←',-0.1),name,button('→',0.1));
+  return group;
+ };
+ return [make('Start','start'),make('End','end')];
+}
+function waveSlot(sentence){
+ const box=document.createElement('div');
+ box.className='waves';
+ box.setAttribute('aria-hidden','true');
+ box.dataset.start=String(sentence.start||0);
+ box.dataset.end=String(sentence.end||0);
+ return box;
+}
+function ensureWaveWatch(){
+ if(ensureWaveWatch.ready)return;
+ ensureWaveWatch.ready=true;
+ const host=el('sentences');
+ new ResizeObserver(()=>{
+  if(el('stageReview').hidden||!wavePeaks)return;
+  const next=host.clientWidth;
+  if(!next||next===waveBoxWidth)return;
+  waveBoxWidth=next;
+  drawWaveBoxes();
+ }).observe(host);
+}
+async function buildPeaks(samples,serial){
+ const n=Math.ceil(samples.length/WAVE_BUCKET);
+ const peaks=new Float32Array(n);
+ let max=0;
+ for(let b=0;b<n;b++){
+  if((b&8191)===8191){
+   await new Promise(resolve=>setTimeout(resolve,0));
+   if(serial!==waveSerial)return null;
+  }
+  const from=b*WAVE_BUCKET;
+  const to=Math.min(samples.length,from+WAVE_BUCKET);
+  let peak=0;
+  for(let i=from;i<to;i++){
+   const value=samples[i];
+   const abs=value<0?-value:value;
+   if(abs>peak)peak=abs;
+  }
+  peaks[b]=peak;
+  if(peak>max)max=peak;
+ }
+ if(max<=0)return {peaks,gain:1};
+ const bins=256;
+ const hist=new Uint32Array(bins);
+ let count=0;
+ for(let i=0;i<n;i++){
+  if(peaks[i]<=0)continue;
+  let bin=Math.floor(peaks[i]/max*(bins-1));
+  if(bin<0)bin=0;
+  if(bin>=bins)bin=bins-1;
+  hist[bin]++;
+  count++;
+ }
+ let seen=0;
+ let ref=max;
+ const aim=Math.floor(count*0.98);
+ for(let i=0;i<bins;i++){
+  seen+=hist[i];
+  if(seen>=aim){ref=(i+1)/bins*max;break}
+ }
+ if(ref<0.001)ref=max;
+ return {peaks,gain:1/ref};
+}
+function drawWaveLine(ctx,width,height,t0,t1){
+ const mid=height/2;
+ const span=Math.max(0.001,t1-t0);
+ const bucketSec=WAVE_BUCKET/16000;
+ const cols=Math.max(1,Math.round(width));
+ ctx.clearRect(0,0,width,height);
+ ctx.fillStyle='#315eea';
+ for(let x=0;x<cols;x++){
+  const a=t0+(x/cols)*span;
+  const b=t0+((x+1)/cols)*span;
+  let i0=Math.floor(a/bucketSec);
+  let i1=Math.ceil(b/bucketSec);
+  if(i0<0)i0=0;
+  if(i1>wavePeaks.length)i1=wavePeaks.length;
+  if(i1<=i0)i1=Math.min(wavePeaks.length,i0+1);
+  let peak=0;
+  for(let i=i0;i<i1;i++)if(wavePeaks[i]>peak)peak=wavePeaks[i];
+  const amp=Math.min(1,peak*waveGain);
+  const bar=Math.max(1,amp*(height-6));
+  ctx.fillRect(x,mid-bar/2,1,bar);
+ }
+}
+function drawWaveBox(box){
+ if(!wavePeaks||!box)return;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const start=Math.max(0,Number(box.dataset.start)||0);
+ const end=Math.max(start,Number(box.dataset.end)||start);
+ const spanAll=end-start;
+ const width=box.clientWidth;
+ box.replaceChildren();
+ if(spanAll<0.05||width<20)return;
+ const lines=Math.ceil(spanAll/WAVE_ROW);
+ for(let line=0;line<lines;line++){
+  const from=start+line*WAVE_ROW;
+  const span=Math.min(WAVE_ROW,end-from);
+  const row=document.createElement('div');
+  row.className='wave-line';
+  row.dataset.from=String(from);
+  row.dataset.span=String(span);
+  row.title='Right-click to split here';
+  row.addEventListener('contextmenu',event=>{
+   event.preventDefault();
+   const canvas=row.querySelector('canvas');
+   const rect=(canvas||row).getBoundingClientRect();
+   const ratio=rect.width?Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width)):0;
+   const article=row.closest('.sentence');
+   const at=Number(row.dataset.from)+ratio*Number(row.dataset.span);
+   const picked=article&&article.parentElement?[...article.parentElement.children].indexOf(article):-1;
+   if(picked>=0)splitAtTime(picked,at);
   });
-  actions.append(play,startMinus,startPlus,endMinus,endPlus,split,merge,fill);
-  card.append(top,fields,actions);
-  host.append(card);
+  const cssW=Math.max(2,width*(span/WAVE_ROW));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(cssW*dpr));
+  canvas.height=Math.round(WAVE_HEIGHT*dpr);
+  canvas.style.width=cssW+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawWaveLine(ctx,cssW,WAVE_HEIGHT,from,from+span);
+  row.append(canvas);
+  box.append(row);
+ }
+}
+function drawWaveBoxes(){
+ if(!wavePeaks)return;
+ document.querySelectorAll('#sentences .waves').forEach(drawWaveBox);
+ waveBoxWidth=el('sentences').clientWidth;
+}
+function refreshReviewTiming(indexes){
+ const host=el('sentences');
+ if(!host)return;
+ const seen=new Set();
+ indexes.forEach(index=>{
+  if(!Number.isInteger(index)||index<0||index>=sentences.length||seen.has(index))return;
+  seen.add(index);
+  const row=host.children[index];
+  const sentence=sentences[index];
+  if(!row||!sentence)return;
+  const title=row.querySelector(':scope > .meta > b');
+  if(title)title.textContent=sentenceHeading(index,sentence);
+  const waves=row.querySelector(':scope > .waves');
+  if(waves){
+   waves.dataset.start=String(sentence.start||0);
+   waves.dataset.end=String(sentence.end||0);
+   drawWaveBox(waves);
+  }
  });
 }
-function nudge(index,edge,delta){
- const sentence=sentences[index];
- if(!sentence)return;
- const prev=sentences[index-1];
- const next=sentences[index+1];
- if(edge==='start'){
-  let start=Math.max(0,sentence.start+delta);
-  if(prev)start=Math.max(prev.start+0.15,start);
-  start=Math.min(start,sentence.end-0.15);
-  sentence.start=Math.round(start*100)/100;
-  if(prev)prev.end=sentence.start;
- }else{
-  let end=sentence.end+delta;
-  if(next)end=Math.min(next.end-0.15,end);
-  end=Math.max(end,sentence.start+0.15);
-  if(duration)end=Math.min(end,duration);
-  sentence.end=Math.round(end*100)/100;
-  if(next)next.start=sentence.end;
+async function paintWaves(){
+ if(el('stageReview').hidden)return;
+ if(!document.querySelector('#sentences .waves'))return;
+ ensureWaveWatch();
+ const serial=++waveSerial;
+ let samples;
+ try{samples=await samplesForCurrent()}
+ catch(_){return}
+ if(serial!==waveSerial||el('stageReview').hidden)return;
+ const key=String(currentId)+':'+samples.length;
+ if(waveKey!==key){
+  const built=await buildPeaks(samples,serial);
+  if(!built||serial!==waveSerial)return;
+  wavePeaks=built.peaks;
+  waveGain=built.gain;
+  waveKey=key;
  }
- remember();
- renderReview();
+ drawWaveBoxes();
 }
-function splitSentence(index){
+function fitArea(area){
+ area.style.height='auto';
+ const border=area.offsetHeight-area.clientHeight;
+ area.style.height=(area.scrollHeight+border)+'px';
+}
+function fitAreas(){
+ document.querySelectorAll('#sentences textarea').forEach(fitArea);
+}
+function paintPreview(){
+ document.querySelectorAll('.sentence .play[data-index]').forEach(button=>{
+  const index=Number(button.dataset.index);
+  const on=index===previewIndex;
+  button.classList.toggle('playing',on);
+  button.setAttribute('aria-pressed',on?'true':'false');
+  button.textContent=on?'Stop':'Play';
+  button.setAttribute('aria-label',(on?'Stop':'Play')+' sentence '+(index+1));
+ });
+}
+function paintCurrentSentence(){
+ document.querySelectorAll('#sentences .sentence').forEach((row,index)=>{
+  row.classList.toggle('current',index===cursor);
+ });
+}
+function previewSentence(index){
  const sentence=sentences[index];
  if(!sentence)return;
- const words=cleanText(sentence.text).split(/\s+/).filter(Boolean);
- if(words.length<2)return;
- const mid=Math.ceil(words.length/2);
- const at=sentence.start+(sentence.end-sentence.start)*0.5;
- const left=asSentence({text:words.slice(0,mid).join(' '),start:sentence.start,end:at,ipa:'',en:''});
- const right=asSentence({text:words.slice(mid).join(' '),start:at,end:sentence.end,ipa:'',en:''});
- sentences.splice(index,1,left,right);
+ if(previewIndex===index){stopAudio();return}
+ if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
+ if(audioEl){try{audioEl.pause()}catch(_){}}
+ previewIndex=index;
  cursor=index;
- remember();
- renderReview();
+ paintPreview();
+ paintCurrentSentence();
+ playBounds(sentence.start,sentence.end,()=>{
+  previewIndex=-1;
+  paintPreview();
+ });
 }
-function mergeSentence(index){
+function renderReview(){
+ const host=el('sentences');
+ host.replaceChildren();
+ sentences.forEach((sentence,index)=>{
+  const row=document.createElement('article');
+  row.className='sentence'+(index===cursor?' current':'');
+  const meta=document.createElement('div');
+  meta.className='meta';
+  const title=document.createElement('b');
+  title.textContent=sentenceHeading(index,sentence);
+  const actions=document.createElement('div');
+  actions.className='meta-actions';
+  actions.append(playButton(index),enrichButton(index));
+  meta.append(title,actions);
+  const area=document.createElement('textarea');
+  area.value=sentence.text||'';
+  area.spellcheck=true;
+  area.setAttribute('aria-label','French sentence '+(index+1));
+  area.addEventListener('input',()=>{sentence.text=area.value;fitArea(area);updateReviewCount();remember()});
+  const extras=document.createElement('div');
+  extras.className='extra-fields';
+  const ipaLabel=document.createElement('label');
+  ipaLabel.innerHTML='<span>IPA</span>';
+  const ipaInput=document.createElement('input');
+  ipaInput.className='ipa';
+  ipaInput.value=sentence.ipa||'';
+  ipaInput.addEventListener('input',()=>{sentence.ipa=ipaInput.value;remember()});
+  ipaLabel.append(ipaInput);
+  const enLabel=document.createElement('label');
+  enLabel.innerHTML='<span>English</span>';
+  const enInput=document.createElement('input');
+  enInput.value=sentence.en||'';
+  enInput.addEventListener('input',()=>{sentence.en=enInput.value;remember()});
+  enLabel.append(enInput);
+  extras.append(ipaLabel,enLabel);
+  const tools=document.createElement('div');
+  tools.className='tiny';
+  const split=document.createElement('button');
+  split.type='button';
+  split.textContent='Split at cursor';
+  split.addEventListener('click',()=>splitAt(index,area.selectionStart));
+  const merge=document.createElement('button');
+  merge.type='button';
+  merge.textContent='Merge with next';
+  merge.disabled=index===sentences.length-1;
+  merge.addEventListener('click',()=>mergeNext(index));
+  tools.append(...edgeControls(index),split,merge);
+  row.append(meta,waveSlot(sentence),area,extras,tools);
+  host.append(row);
+ });
+ updateReviewCount();
+ paintPreview();
+ paintCurrentSentence();
+ fitAreas();
+ paintWaves();
+}
+function nudgeBoundary(index,edge,delta){
+ const sentence=sentences[index];
+ if(!sentence)return;
+ const minSpan=0.3;
+ const limit=Number.isFinite(duration)&&duration>0?duration:sentence.end+5;
+ const touched=[index];
+ if(edge==='start'){
+  const prev=sentences[index-1];
+  const floor=prev?prev.start+minSpan:0;
+  const at=roundTime(Math.min(sentence.end-minSpan,Math.max(floor,sentence.start+delta)));
+  sentence.start=at;
+  if(prev){prev.end=at;touched.push(index-1)}
+ }else{
+  const next=sentences[index+1];
+  const ceiling=next?next.end-minSpan:limit;
+  const at=roundTime(Math.min(ceiling,Math.max(sentence.start+minSpan,sentence.end+delta)));
+  sentence.end=at;
+  if(next){next.start=at;touched.push(index+1)}
+ }
+ refreshReviewTiming(touched);
+ remember();
+}
+function splitAt(index,cursorAt){
+ const sentence=sentences[index];
+ if(!sentence)return;
+ const text=sentence.text||'';
+ const at=cursorAt||0;
+ const left=text.slice(0,at).trim();
+ const right=text.slice(at).trim();
+ if(!left||!right)return;
+ stopAudio();
+ const ratio=left.length/Math.max(1,text.length);
+ let mid=roundTime(sentence.start+(sentence.end-sentence.start)*ratio);
+ mid=Math.min(sentence.end-0.2,Math.max(sentence.start+0.2,mid));
+ sentences.splice(index,1,
+  asSentence({text:left,start:sentence.start,end:mid,ipa:'',en:''}),
+  asSentence({text:right,start:mid,end:sentence.end,ipa:'',en:''})
+ );
+ cursor=index;
+ renderReview();
+ remember();
+}
+function waveLoud(start,end){
+ if(!wavePeaks)return true;
+ const bucket=WAVE_BUCKET/16000;
+ const i0=Math.max(0,Math.floor(start/bucket));
+ const i1=Math.min(wavePeaks.length,Math.ceil(end/bucket));
+ if(i1<=i0)return false;
+ let loud=0,max=0,n=0;
+ for(let i=i0;i<i1;i++){
+  const amp=Math.min(1,wavePeaks[i]*waveGain);
+  if(amp>max)max=amp;
+  if(amp>=0.12)loud++;
+  n++;
+ }
+ return max>=0.18&&loud/n>=0.06;
+}
+function splitSilenceText(text,weights){
+ const words=cleanText(text).split(/\s+/).filter(Boolean);
+ if(words.length<=1)return [cleanText(text),''];
+ const total=weights[0]+weights[1];
+ const leftCount=Math.max(1,Math.min(words.length-1,Math.round(words.length*(weights[0]/Math.max(0.001,total)))));
+ return [words.slice(0,leftCount).join(' '),words.slice(leftCount).join(' ')];
+}
+function splitAtTime(index,time){
+ const sentence=sentences[index];
+ if(!sentence)return;
+ let mid=roundTime(Number(time));
+ mid=Math.min(sentence.end-0.2,Math.max(sentence.start+0.2,mid));
+ if(!(mid>sentence.start&&mid<sentence.end))return;
+ stopAudio();
+ const leftLoud=waveLoud(sentence.start,mid);
+ const rightLoud=waveLoud(mid,sentence.end);
+ let leftText='',rightText='';
+ if(leftLoud&&rightLoud){
+  const parts=splitSilenceText(sentence.text,[mid-sentence.start,sentence.end-mid]);
+  leftText=parts[0]||'';
+  rightText=parts[1]||'';
+ }else if(!rightLoud)leftText=sentence.text||'';
+ else rightText=sentence.text||'';
+ sentences.splice(index,1,
+  asSentence({text:leftText,start:sentence.start,end:mid,ipa:'',en:''}),
+  asSentence({text:rightText,start:mid,end:sentence.end,ipa:'',en:''})
+ );
+ cursor=index;
+ renderReview();
+ remember();
+}
+function mergeNext(index){
  const a=sentences[index];
  const b=sentences[index+1];
  if(!a||!b)return;
+ stopAudio();
  sentences.splice(index,2,asSentence({
   text:cleanText(a.text+' '+b.text),
   start:a.start,
@@ -726,8 +1049,8 @@ function mergeSentence(index){
   en:cleanText((a.en||'')+(b.en?((a.en?'; ':'')+b.en):''))
  }));
  cursor=index;
- remember();
  renderReview();
+ remember();
 }
 
 function normalizeFr(text){
@@ -916,6 +1239,7 @@ async function startJob(file){
   currentId=id;
   cursor=0;
   sampleCache={id,samples};
+  waveKey=null;wavePeaks=null;previewIndex=-1;
   attachAudio(file);
   el('recordName').value=record.name;
   el('transcribeTime').hidden=false;
@@ -949,6 +1273,7 @@ async function openRecording(id,mode){
   cursor=clampIndex(record.place);
   attachAudio(audio.blob);
   sampleCache={id:null,samples:null};
+  waveKey=null;wavePeaks=null;previewIndex=-1;
   el('recordName').value=record.name||'Recording';
   el('transcribeTime').hidden=true;
   clearWork();
