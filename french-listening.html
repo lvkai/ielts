@@ -54,10 +54,10 @@ h1{margin:8px 0 0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-heig
 .review-head{display:flex;justify-content:space-between;gap:12px;align-items:end}
 .count{margin:0;color:var(--muted);font-size:13px}
 .list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
-.sentence{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}.sentence.current{border-color:#b9cbff;box-shadow:0 0 0 3px #315eea18}
+.sentence{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}.sentence.current{border-color:#b9cbff;box-shadow:0 0 0 3px #315eea18}.sentence.blank{background:#f7f8fb}
 .meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .meta b{font-size:13px;font-variant-numeric:tabular-nums}
-.meta-actions{display:grid;grid-template-columns:72px 96px;align-items:center;column-gap:8px;margin-left:auto}
+.meta-actions{display:grid;grid-template-columns:72px 96px;align-items:center;column-gap:8px;margin-left:auto}.sentence.blank .meta-actions{grid-template-columns:72px}
 .play{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;box-sizing:border-box;width:100%;border:1px solid #d8e1f0;background:#fff;color:var(--blue);border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:750}
 .play.playing{background:var(--blue);color:#fff;border-color:var(--blue)}
 .waves{display:flex;flex-direction:column;gap:4px;margin-top:10px}.wave-line{height:32px;border-radius:8px;background:#f3f6fb;overflow:hidden;cursor:context-menu}.wave-line canvas{display:block;height:32px}
@@ -75,7 +75,7 @@ h1{margin:8px 0 0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-heig
 .practice-layout{display:grid;grid-template-columns:180px 1fr;gap:16px}
 .sentence-nav{display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}
 .jump{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:40px;padding:6px 8px;text-align:left;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700;color:var(--ink)}
-.jump.now{border-color:#9bb6de;background:var(--blue-soft);color:var(--blue)}.jump b{min-width:1.6em;font-variant-numeric:tabular-nums}.jump span{color:var(--muted);font-weight:650}
+.jump.now{border-color:#9bb6de;background:var(--blue-soft);color:var(--blue)}.jump.blank{color:var(--muted)}.jump b{min-width:1.6em;font-variant-numeric:tabular-nums}.jump span{color:var(--muted);font-weight:650}
 .practice-main{min-width:0}
 .script{margin:0;font-size:22px;line-height:1.45;letter-spacing:-.02em;font-weight:700}
 .ipa-line{margin:10px 0 0;font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:18px;color:#31445f;line-height:1.45}
@@ -261,6 +261,7 @@ function sentenceLength(sentence){
 }
 function sentenceHeading(index,sentence){
  const gap='\u00a0\u00a0\u00a0\u00a0';
+ if(sentence&&sentence.blank)return 'Blank'+gap+clockFine(sentence.start)+' – '+clockFine(sentence.end)+gap+sentenceLength(sentence).toFixed(1)+'s';
  return String(index+1).padStart(2,'0')+gap+clockFine(sentence.start)+' – '+clockFine(sentence.end)+gap+sentenceLength(sentence).toFixed(1)+'s';
 }
 function cleanText(text){
@@ -270,10 +271,15 @@ function endsSentence(text){
  return /[.!?…]$/.test(String(text||'').trim())||/[.!?…]["»”')\]]*$/.test(String(text||'').trim());
 }
 function wordLevel(raw){return raw.every(word=>Number.isFinite(word.start)&&Number.isFinite(word.end))}
+const BLANK_GAP=3;
+function blankSentence(start,end){
+ return {text:'',ipa:'',en:'',start:Math.max(0,Number(start)||0),end:Math.max(Number(end)||0,Number(start)||0),blank:true};
+}
 function asSentence(sentence){
  const start=Math.max(0,Number(sentence&&sentence.start)||0);
  let end=Number(sentence&&sentence.end);
  if(!Number.isFinite(end)||end<start+0.2)end=start+0.35;
+ if(sentence&&sentence.blank)return blankSentence(start,end);
  return {
   text:cleanText(sentence&&sentence.text),
   ipa:String(sentence&&sentence.ipa||'').trim(),
@@ -285,6 +291,57 @@ function snapshot(){return sentences.map(asSentence)}
 function clampIndex(index){
  if(!sentences.length)return 0;
  return Math.max(0,Math.min(sentences.length-1,Number(index)||0));
+}
+function shareGaps(list,keepEdges){
+ const out=[];
+ (list||[]).forEach(sentence=>{
+  if(!sentence)return;
+  const next=sentence.blank?blankSentence(sentence.start,sentence.end):asSentence(sentence);
+  const prev=out.length?out[out.length-1]:null;
+  if(prev){
+   const gap=next.start-prev.end;
+   if(gap>=BLANK_GAP)out.push(blankSentence(prev.end,next.start));
+   else if(gap>0){
+    const mid=roundTime(prev.end+gap/2);
+    prev.end=mid;
+    next.start=mid;
+   }
+  }
+  out.push(next);
+ });
+ if(keepEdges)return out;
+ const first=out[0];
+ if(first&&!first.blank&&first.start>0){
+  if(first.start<BLANK_GAP)first.start=0;
+  else out.unshift(blankSentence(0,first.start));
+ }
+ return out;
+}
+function clampToDuration(list,limit){
+ if(!(limit>0))return list||[];
+ return (list||[]).map(sentence=>{
+  const item=sentence.blank?blankSentence(sentence.start,sentence.end):asSentence(sentence);
+  item.start=Math.min(item.start,Math.max(0,limit-0.25));
+  item.end=Math.min(Math.max(item.end,item.start+0.25),limit);
+  return item;
+ });
+}
+function nearestSpeech(index,dir){
+ if(!sentences.length)return 0;
+ let i=clampIndex(index);
+ if(!sentences[i]||!sentences[i].blank)return i;
+ const step=dir<0?-1:1;
+ let j=i+step;
+ while(j>=0&&j<sentences.length){
+  if(!sentences[j].blank)return j;
+  j+=step;
+ }
+ j=i-step;
+ while(j>=0&&j<sentences.length){
+  if(!sentences[j].blank)return j;
+  j-=step;
+ }
+ return i;
 }
 
 function openDb(){
@@ -618,9 +675,13 @@ async function enrichSentence(sentence,force){
  return item;
 }
 async function enrichAll(force){
+ const speech=sentences.filter(sentence=>sentence&&!sentence.blank&&String(sentence.text||'').trim());
+ let done=0;
  for(let i=0;i<sentences.length;i++){
-  setWork('IPA & English '+(i+1)+' / '+sentences.length+'…',Math.round((i/Math.max(1,sentences.length))*100));
+  if(!sentences[i]||sentences[i].blank||!String(sentences[i].text||'').trim())continue;
+  setWork('IPA & English '+(done+1)+' / '+speech.length+'…',Math.round((done/Math.max(1,speech.length))*100));
   sentences[i]=await enrichSentence(sentences[i],force);
+  done++;
  }
 }
 
@@ -638,7 +699,9 @@ async function remember(){
 }
 
 function updateReviewCount(){
- el('reviewCount').textContent=sentences.length+' sentence'+(sentences.length===1?'':'s');
+ const speech=sentences.filter(sentence=>sentence&&!sentence.blank).length;
+ const blanks=sentences.length-speech;
+ el('reviewCount').textContent=speech+' sentence'+(speech===1?'':'s')+(blanks?(' · '+blanks+' blank'+(blanks===1?'':'s')):'');
 }
 function playButton(index){
  const play=document.createElement('button');
@@ -896,6 +959,29 @@ function renderReview(){
  const host=el('sentences');
  host.replaceChildren();
  sentences.forEach((sentence,index)=>{
+  if(sentence.blank){
+   const row=document.createElement('article');
+   row.className='sentence blank'+(index===cursor?' current':'');
+   const meta=document.createElement('div');
+   meta.className='meta';
+   const title=document.createElement('b');
+   title.textContent=sentenceHeading(index,sentence);
+   const actions=document.createElement('div');
+   actions.className='meta-actions';
+   actions.append(playButton(index));
+   meta.append(title,actions);
+   const tools=document.createElement('div');
+   tools.className='tiny';
+   const merge=document.createElement('button');
+   merge.type='button';
+   merge.textContent='Merge with next';
+   merge.disabled=index===sentences.length-1;
+   merge.addEventListener('click',()=>mergeNext(index));
+   tools.append(...edgeControls(index),merge);
+   row.append(meta,waveSlot(sentence),tools);
+   host.append(row);
+   return;
+  }
   const row=document.createElement('article');
   row.className='sentence'+(index===cursor?' current':'');
   const meta=document.createElement('div');
@@ -1028,10 +1114,9 @@ function splitAtTime(index,time){
   rightText=parts[1]||'';
  }else if(!rightLoud)leftText=sentence.text||'';
  else rightText=sentence.text||'';
- sentences.splice(index,1,
-  asSentence({text:leftText,start:sentence.start,end:mid,ipa:'',en:''}),
-  asSentence({text:rightText,start:mid,end:sentence.end,ipa:'',en:''})
- );
+ const left=cleanText(leftText)?asSentence({text:leftText,start:sentence.start,end:mid,ipa:'',en:''}):blankSentence(sentence.start,mid);
+ const right=cleanText(rightText)?asSentence({text:rightText,start:mid,end:sentence.end,ipa:'',en:''}):blankSentence(mid,sentence.end);
+ sentences.splice(index,1,left,right);
  cursor=index;
  renderReview();
  remember();
@@ -1041,12 +1126,14 @@ function mergeNext(index){
  const b=sentences[index+1];
  if(!a||!b)return;
  stopAudio();
- sentences.splice(index,2,asSentence({
-  text:cleanText(a.text+' '+b.text),
+ const text=cleanText((a.blank?'':a.text)+' '+(b.blank?'':b.text));
+ if(!text)sentences.splice(index,2,blankSentence(a.start,b.end));
+ else sentences.splice(index,2,asSentence({
+  text,
   start:a.start,
   end:b.end,
-  ipa:cleanText((a.ipa||'')+' '+(b.ipa||'')),
-  en:cleanText((a.en||'')+(b.en?((a.en?'; ':'')+b.en):''))
+  ipa:cleanText((a.blank?'':a.ipa)+' '+(b.blank?'':b.ipa)),
+  en:cleanText((a.blank?'':a.en)+(b.blank||!b.en?'':((a.blank||!a.en?'':'; ')+b.en))
  }));
  cursor=index;
  renderReview();
@@ -1098,26 +1185,48 @@ function paintDiff(parts){
  });
 }
 
+function speechCount(){
+ return sentences.filter(sentence=>sentence&&!sentence.blank).length;
+}
+function speechNo(index){
+ let no=0;
+ for(let i=0;i<=index&&i<sentences.length;i++)if(!sentences[i].blank)no++;
+ return sentences[index]&&sentences[index].blank?0:no;
+}
 function renderSentenceNav(){
  const nav=el('sentenceNav');
  nav.replaceChildren();
  sentences.forEach((sentence,index)=>{
   const button=document.createElement('button');
   button.type='button';
-  button.className='jump'+(index===cursor?' now':'');
-  button.innerHTML='<b>'+String(index+1).padStart(2,'0')+'</b><span>'+clock(sentence.start)+'</span>';
+  button.className='jump'+(index===cursor?' now':'')+(sentence.blank?' blank':'');
+  const label=sentence.blank?'—':String(speechNo(index)).padStart(2,'0');
+  button.innerHTML='<b>'+label+'</b><span>'+clock(sentence.start)+'</span>';
   button.addEventListener('click',()=>enterPractice(index));
   nav.append(button);
  });
 }
 function syncPracticeButtons(){
- el('prevSentence').disabled=cursor<=0;
- el('nextSentence').disabled=cursor>=sentences.length-1;
+ const prev=nearestSpeech(cursor-1,-1);
+ const next=nearestSpeech(cursor+1,1);
+ el('prevSentence').disabled=!(prev<cursor&&sentences[prev]&&!sentences[prev].blank);
+ el('nextSentence').disabled=!(next>cursor&&sentences[next]&&!sentences[next].blank);
 }
 function paintPractice(){
  const sentence=sentences[cursor];
  if(!sentence)return;
- el('practiceCount').textContent=(cursor+1)+' / '+sentences.length;
+ if(sentence.blank){
+  el('practiceCount').textContent='Blank';
+  el('scriptLine').textContent='(silence)';
+  el('ipaLine').textContent='';
+  el('enLine').textContent='';
+  el('checkBox').hidden=true;
+  el('practiceStatus').textContent='This is a blank. Play it, or jump to the next line.';
+  renderSentenceNav();
+  syncPracticeButtons();
+  return;
+ }
+ el('practiceCount').textContent=speechNo(cursor)+' / '+speechCount();
  el('scriptLine').textContent=sentence.text||'';
  el('ipaLine').textContent=sentence.ipa?('/'+sentence.ipa.replace(/^\/|\/$/g,'')+'/'):'';
  el('enLine').textContent=sentence.en||'';
@@ -1129,13 +1238,21 @@ function paintPractice(){
 function enterPractice(index){
  stopRecording(true);
  stopAudio();
- cursor=clampIndex(index);
+ cursor=nearestSpeech(clampIndex(index),1);
  paintPractice();
  remember();
 }
+function stepPractice(delta){
+ const next=nearestSpeech(cursor+delta,delta);
+ if(next===cursor)return;
+ if(delta<0&&next>cursor)return;
+ if(delta>0&&next<cursor)return;
+ enterPractice(next);
+}
 function beginPractice(index){
  show('practice');
- enterPractice(index==null?cursor:index);
+ const start=index==null?cursor:index;
+ enterPractice(nearestSpeech(start,1));
 }
 
 async function ensureMic(){
@@ -1220,6 +1337,7 @@ async function startJob(file){
    built=splitRough(result.text,0,duration).map(asSentence);
   }
   if(!built.length)throw new Error('No French speech was found.');
+  built=shareGaps(clampToDuration(built,duration),false);
   sentences=built;
   setWork('Adding IPA and English…',86);
   try{await enrichAll(false)}catch(_){}
@@ -1350,8 +1468,8 @@ el('fillMeta').addEventListener('click',async()=>{
  }finally{el('fillMeta').disabled=false}
 });
 el('beginShadow').addEventListener('click',()=>beginPractice(0));
-el('prevSentence').addEventListener('click',()=>enterPractice(cursor-1));
-el('nextSentence').addEventListener('click',()=>enterPractice(cursor+1));
+el('prevSentence').addEventListener('click',()=>stepPractice(-1));
+el('nextSentence').addEventListener('click',()=>stepPractice(1));
 el('playModel').addEventListener('click',async()=>{
  const sentence=sentences[cursor];
  if(!sentence)return;
@@ -1369,8 +1487,8 @@ document.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
  if(phase!=='practice')return;
  if(event.target&&event.target.closest&&event.target.closest('input,textarea,select,button'))return;
- if(event.key==='ArrowLeft'){event.preventDefault();enterPractice(cursor-1)}
- if(event.key==='ArrowRight'){event.preventDefault();enterPractice(cursor+1)}
+ if(event.key==='ArrowLeft'){event.preventDefault();stepPractice(-1)}
+ if(event.key==='ArrowRight'){event.preventDefault();stepPractice(1)}
 });
 
 show('upload');
