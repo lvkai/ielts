@@ -193,6 +193,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
   <div class="practice-main">
   <div class="player-head"><p id="practiceCount" class="player-count"></p></div>
    <div class="practice-actions">
+    <button type="button" id="firstSentence" class="secondary icon-btn" aria-label="First sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h14v2.2H5zm7 3.3-6.5 6.5H9.5V20h5v-6.2H18.5z"/></svg></button>
     <button type="button" id="prevSentence" class="secondary icon-btn" aria-label="Previous sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h2.2v14H6zM18.5 5 8.2 12l10.3 7z"/></svg></button>
     <button type="button" id="pause" class="primary icon-btn" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
     <button type="button" id="nextSentence" class="secondary icon-btn" aria-label="Next sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5.5 5l10.3 7L5.5 19z"/></svg></button>
@@ -4178,9 +4179,24 @@ function setButtonIcon(button,name,label){
  }
  if(label){button.setAttribute('aria-label',label);button.title=label}
 }
+function firstDictateIndex(){
+ for(let i=0;i<sentences.length;i++){
+  const sentence=sentences[i];
+  if(sentence&&!sentence.blank&&String(sentence.text||'').trim())return i;
+ }
+ return 0;
+}
 function syncSentenceButtons(){
- el('prevSentence').disabled=cursor<=0;
+ const first=firstDictateIndex();
+ el('firstSentence').disabled=cursor<=first;
+ el('prevSentence').disabled=cursor<=first;
  el('nextSentence').disabled=cursor>=sentences.length-1;
+}
+function jumpFirstSentence(){
+ if(phase!=='practice'||moving)return;
+ const nav=el('sentenceNav');
+ if(nav)nav.scrollTop=0;
+ enter(0,undefined,1);
 }
 function stepSentence(delta){
  if(phase!=='practice'||moving)return;
@@ -4829,6 +4845,7 @@ el('fileSwitch').addEventListener('change',()=>{
  const mode=phase==='player'?'player':phase==='practice'||phase==='done'?'practice':undefined;
  openRecording(id,mode);
 });
+el('firstSentence').addEventListener('click',jumpFirstSentence);
 el('prevSentence').addEventListener('click',()=>stepSentence(-1));
 el('nextSentence').addEventListener('click',()=>stepSentence(1));
 el('flagSentence').addEventListener('click',toggleFlag);
