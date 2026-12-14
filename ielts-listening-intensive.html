@@ -24,7 +24,7 @@
 .pager{display:flex;align-items:center;gap:8px;margin:0 0 18px;flex-wrap:wrap}.pager a{color:var(--blue);font-size:13px;font-weight:700;text-decoration:none}.pager a:hover{text-decoration:underline}.pager a:focus-visible{outline:3px solid #adc0ff;outline-offset:2px;border-radius:4px}.steps{display:flex;flex-wrap:wrap;align-items:center;margin:0;padding:0;list-style:none}.steps li{display:flex;align-items:center}.steps li+li:before{content:"";width:12px;height:1px;margin:0 2px;background:#d5deea}.steps button{border:0;background:transparent;color:var(--muted);border-radius:999px;min-height:36px;padding:0 10px;font-size:13px;font-weight:750}.steps button[aria-current="page"]{background:var(--blue-soft);color:var(--blue)}.steps button:hover:not(:disabled){color:var(--text)}
 h1{margin:0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.15}
 .step-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
-.file-switch{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.file-switch select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:36px;padding:0 28px 0 12px;font-weight:700;color:var(--text)}.file-switch #groupSwitch{max-width:160px}.file-switch #fileSwitch{max-width:280px}.played-time{color:var(--muted);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.file-switch{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.file-switch select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:36px;padding:0 28px 0 12px;font-weight:700;color:var(--text)}.file-switch #groupSwitch{max-width:160px}.file-switch #fileSwitch{max-width:280px}.file-switch .icon-btn{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}.played-time{color:var(--muted);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sub{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.6;max-width:42em}
 .panel{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 9px 36px rgba(35,49,79,.035);padding:26px}
 .drop{border:1.5px dashed #c5d2e8;border-radius:16px;padding:36px 18px;text-align:center;background:#fbfcff}
@@ -118,7 +118,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
   <li><button type="button" data-step="player" disabled>Player</button></li>
   <li><button type="button" data-step="practice" disabled>Dictation</button></li>
  </ol>
- <div class="file-switch"><select id="groupSwitch" aria-label="Group" hidden></select><select id="fileSwitch" aria-label="Recording" hidden></select><span id="playedTime" class="played-time" hidden></span></div>
+ <div class="file-switch"><select id="groupSwitch" aria-label="Group" hidden></select><button type="button" id="prevRecording" class="secondary icon-btn" aria-label="Previous recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h2.2v14H6zM18.5 5 8.2 12l10.3 7z"/></svg></button><select id="fileSwitch" aria-label="Recording" hidden></select><button type="button" id="nextRecording" class="secondary icon-btn" aria-label="Next recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5.5 5l10.3 7L5.5 19z"/></svg></button><span id="playedTime" class="played-time" hidden></span></div>
  </div>
  <div id="fileBar" class="filebar" hidden>
   <span id="fileNow" class="file-time">0:00</span>
@@ -1693,6 +1693,35 @@ function bindReorder(row,surface,handle){
   handle.focus();
  });
 }
+function recordingIds(){
+ const select=el('fileSwitch');
+ if(!select)return [];
+ return [...select.options].map(option=>option.value).filter(Boolean);
+}
+function syncRecordingButtons(){
+ const prev=el('prevRecording');
+ const next=el('nextRecording');
+ if(!prev||!next)return;
+ const select=el('fileSwitch');
+ const ids=recordingIds();
+ const show=!!select&&!select.hidden&&ids.length>1;
+ prev.hidden=!show;
+ next.hidden=!show;
+ if(!show){prev.disabled=true;next.disabled=true;return}
+ const index=ids.indexOf(currentId);
+ prev.disabled=index<=0;
+ next.disabled=index<0||index>=ids.length-1;
+}
+function stepRecording(delta){
+ const ids=recordingIds();
+ const index=ids.indexOf(currentId);
+ const next=index+delta;
+ if(next<0||next>=ids.length)return;
+ const id=ids[next];
+ if(!id||id===currentId)return;
+ const mode=phase==='player'?'player':phase==='practice'||phase==='done'?'practice':undefined;
+ openRecording(id,mode);
+}
 async function fillFileSwitch(){
  const select=el('fileSwitch');
  let records=[];
@@ -1701,8 +1730,8 @@ async function fillFileSwitch(){
  const visible=records.filter(matchesGroupFilter);
  select.replaceChildren();
  const pending=(!currentId&&(phase==='work'||phase==='review')&&el('recordName')?el('recordName').value.trim():'');
- if(!visible.length&&!pending&&!records.length){select.hidden=true;paintPlayed();return}
- if(!visible.length&&!pending){select.hidden=true;paintPlayed();return}
+ if(!visible.length&&!pending&&!records.length){select.hidden=true;syncRecordingButtons();paintPlayed();return}
+ if(!visible.length&&!pending){select.hidden=true;syncRecordingButtons();paintPlayed();return}
  select.hidden=false;
  if(!currentId||!visible.some(record=>record.id===currentId)){
   const blank=document.createElement('option');
@@ -1717,6 +1746,7 @@ async function fillFileSwitch(){
   select.append(option);
  });
  select.value=currentId&&visible.some(record=>record.id===currentId)?currentId:'';
+ syncRecordingButtons();
  paintPlayed();
 }
 async function renderLibrary(){
@@ -4845,6 +4875,8 @@ el('fileSwitch').addEventListener('change',()=>{
  const mode=phase==='player'?'player':phase==='practice'||phase==='done'?'practice':undefined;
  openRecording(id,mode);
 });
+el('prevRecording').addEventListener('click',()=>stepRecording(-1));
+el('nextRecording').addEventListener('click',()=>stepRecording(1));
 el('firstSentence').addEventListener('click',jumpFirstSentence);
 el('prevSentence').addEventListener('click',()=>stepSentence(-1));
 el('nextSentence').addEventListener('click',()=>stepSentence(1));
