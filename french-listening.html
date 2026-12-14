@@ -1128,13 +1128,18 @@ function mergeNext(index){
  stopAudio();
  const text=cleanText((a.blank?'':a.text)+' '+(b.blank?'':b.text));
  if(!text)sentences.splice(index,2,blankSentence(a.start,b.end));
- else sentences.splice(index,2,asSentence({
-  text,
-  start:a.start,
-  end:b.end,
-  ipa:cleanText((a.blank?'':a.ipa)+' '+(b.blank?'':b.ipa)),
-  en:cleanText((a.blank?'':a.en)+(b.blank||!b.en?'':((a.blank||!a.en?'':'; ')+b.en))
- }));
+ else{
+  const enA=a.blank?'':(a.en||'');
+  const enB=b.blank?'':(b.en||'');
+  const en=cleanText(enA+(enA&&enB?'; ':'')+enB);
+  sentences.splice(index,2,asSentence({
+   text,
+   start:a.start,
+   end:b.end,
+   ipa:cleanText((a.blank?'':a.ipa)+' '+(b.blank?'':b.ipa)),
+   en
+  }));
+ }
  cursor=index;
  renderReview();
  remember();
