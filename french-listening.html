@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7fa">
+<meta name="description" content="French intensive listening and shadowing. Upload audio, split sentences in the browser, edit timing and text, add IPA and English, then record and check each line.">
+<link rel="canonical" href="https://lvkai.github.io/ielts/french-listening.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="French Listening &amp; Shadowing">
+<meta property="og:description" content="Upload French audio, edit sentences with IPA and English, then shadow and check with on-device transcription.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lvkai.github.io/ielts/french-listening.html">
+<title>French Listening &amp; Shadowing</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-D6BCN8YEYC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-D6BCN8YEYC');</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"French Listening and Shadowing","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://lvkai.github.io/ielts/french-listening.html","description":"Upload French audio, split sentences, edit IPA and English, then shadow and check with browser transcription.","inLanguage":["en","fr"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{color-scheme:light;--ink:#15202f;--muted:#617081;--line:#dfe5ec;--blue:#234b81;--blue-soft:#eaf1fa;--surface:#fff;--bg:#f5f7fa;--gold:#9a6b16;--ok:#1f6b3a;--bad:#9b2c2c;--r:18px;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #93b9ed;outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:28px 22px 56px}
+.home-nav{margin:0 0 10px}.home-nav a{color:var(--blue);font-size:13px;font-weight:700;text-decoration:none}.home-nav a:hover{text-decoration:underline}
+.eyebrow{color:#4e6685;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{margin:8px 0 0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.15}
+.sub{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.6;max-width:46em}
+.pager{display:flex;align-items:center;gap:8px;margin:18px 0 0;flex-wrap:wrap}
+.steps{display:flex;flex-wrap:wrap;align-items:center;margin:0;padding:0;list-style:none;gap:0}
+.steps li{display:flex;align-items:center}.steps li+li:before{content:"";width:12px;height:1px;margin:0 2px;background:#d5deea}
+.steps button{border:0;background:transparent;color:var(--muted);border-radius:999px;min-height:34px;padding:0 10px;font-size:13px;font-weight:750}
+.steps button[aria-current="page"]{background:var(--blue-soft);color:var(--blue)}.steps button:disabled{opacity:.4}
+.file-switch{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;margin-left:auto}
+.file-switch select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:36px;padding:0 28px 0 12px;font-weight:700;color:var(--text,#15202f);max-width:280px}
+.file-switch .icon-btn{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
+.panel{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 9px 36px rgba(35,49,79,.035);padding:26px}
+.drop{border:1.5px dashed #c5d0de;border-radius:16px;padding:28px 18px;text-align:center;background:#fbfcfe}
+.drop.over{border-color:#7ea0d4;background:#f3f7fc}
+.drop p{margin:0;color:var(--muted);line-height:1.5}
+.drop .pick{margin-top:14px}
+.primary,.secondary{border-radius:12px;min-height:42px;padding:0 14px;font-weight:750;border:1px solid transparent}
+.primary{background:var(--blue);color:#fff}.primary:hover{background:#1b3d6c}
+.secondary{background:#fff;border-color:var(--line);color:var(--ink)}.secondary:hover{border-color:#b7c6ea;color:var(--blue)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center}.icon-btn svg{width:16px;height:16px;display:block}
+.error{margin:12px 0 0;color:var(--bad);font-size:14px;line-height:1.45}
+.note,.took{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.progress{margin-top:16px}.bar{height:8px;border-radius:999px;background:#eef1f6;overflow:hidden}.fill{height:100%;width:0;background:var(--blue);border-radius:999px;transition:width .2s}
+.work-msg{margin:10px 0 0;color:var(--muted);font-size:14px}
+.library{margin-top:22px}.library h2{margin:0 0 10px;font-size:15px}.library-empty{margin:0;color:var(--muted);font-size:14px}
+.library-item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.library-main{flex:1;min-width:0}.library-main strong{display:block;font-size:15px}.library-main span{color:var(--muted);font-size:12px}
+.library-actions{display:flex;gap:8px;flex-wrap:wrap}
+.name-field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;max-width:420px}.name-field span{font-size:12px;font-weight:750;color:var(--muted)}.name-field input{border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px}
+.review-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.count{margin:0;color:var(--muted);font-size:13px;font-weight:750}
+.sentence{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;background:#fbfcfe}
+.sentence.now{border-color:#9bb6de;box-shadow:0 0 0 3px #315eea14}
+.sentence-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
+.sentence-top b{font-variant-numeric:tabular-nums}
+.meta{color:var(--muted);font-size:12px;font-weight:650}
+.fields{display:grid;gap:8px}.fields label{display:grid;gap:4px;font-size:12px;font-weight:750;color:var(--muted)}
+.fields textarea,.fields input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+.fields textarea{min-height:58px;resize:vertical;line-height:1.45}
+.fields .ipa{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:15px}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.start-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.practice-layout{display:grid;grid-template-columns:180px 1fr;gap:16px}
+.sentence-nav{display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}
+.jump{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:40px;padding:6px 8px;text-align:left;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700;color:var(--ink)}
+.jump.now{border-color:#9bb6de;background:var(--blue-soft);color:var(--blue)}.jump b{min-width:1.6em;font-variant-numeric:tabular-nums}.jump span{color:var(--muted);font-weight:650}
+.practice-main{min-width:0}
+.script{margin:0;font-size:22px;line-height:1.45;letter-spacing:-.02em;font-weight:700}
+.ipa-line{margin:10px 0 0;font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:18px;color:#31445f;line-height:1.45}
+.en-line{margin:8px 0 0;color:var(--muted);font-size:15px;line-height:1.5}
+.practice-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.status{margin:14px 0 0;min-height:1.4em;color:var(--muted);font-size:14px}
+.check-box{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.check-box[hidden]{display:none!important}
+.diff{margin:0;font-size:15px;line-height:1.7;word-break:break-word}
+.diff .ok{color:var(--ok);font-weight:700}.diff .bad{color:var(--bad);font-weight:700;text-decoration:underline}
+.heard{margin:8px 0 0;color:var(--muted);font-size:13px}
+.score{margin:8px 0 0;font-size:14px;font-weight:750}
+.score.pass{color:var(--ok)}.score.fail{color:var(--bad)}
+.rec-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c0392b;margin-right:6px;vertical-align:middle;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-width:720px){
+ .wrap{padding:22px 14px 40px}.panel{padding:18px 14px}
+ .file-switch{width:100%;margin-left:0}.file-switch select{width:100%;max-width:none}
+ .practice-layout{grid-template-columns:1fr}.sentence-nav{flex-direction:row;max-height:120px}
+ .library-item{align-items:flex-start;flex-wrap:wrap}.library-actions{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <nav class="home-nav"><a href="index.html">← Home</a></nav>
+ <div class="eyebrow">French Practice</div>
+ <h1>Listening &amp; Shadowing</h1>
+ <p class="sub">Upload French audio. The page splits sentences in this browser, lets you edit timing and wording, fills IPA and English, then checks your shadowing with speech recognition. Nothing is uploaded.</p>
+ <div class="pager">
+  <ol class="steps" aria-label="Sections">
+   <li><button type="button" data-step="upload" aria-current="page">Files</button></li>
+   <li><button type="button" data-step="review" disabled>Editor</button></li>
+   <li><button type="button" data-step="practice" disabled>Shadow</button></li>
+  </ol>
+  <div class="file-switch">
+   <button type="button" id="prevRecording" class="secondary icon-btn" aria-label="Previous recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h2.2v14H6zM18.5 5 8.2 12l10.3 7z"/></svg></button>
+   <select id="fileSwitch" aria-label="Recording" hidden></select>
+   <button type="button" id="nextRecording" class="secondary icon-btn" aria-label="Next recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5.5 5l10.3 7L5.5 19z"/></svg></button>
+  </div>
+ </div>
+
+ <section id="stageUpload" class="panel" aria-label="Files">
+  <div id="drop" class="drop">
+   <p>Drop an MP3, WAV, or M4A here, or choose a file.</p>
+   <div class="pick"><button type="button" id="pick" class="primary">Choose file</button></div>
+   <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden>
+  </div>
+  <p id="uploadError" class="error" hidden></p>
+  <div id="workBox" class="progress" hidden>
+   <div class="bar"><div id="workFill" class="fill"></div></div>
+   <p id="workMsg" class="work-msg"></p>
+  </div>
+  <div id="library" class="library" hidden>
+   <h2>Saved recordings</h2>
+   <div id="libraryList"></div>
+  </div>
+ </section>
+
+ <section id="stageReview" class="panel" hidden aria-label="Editor">
+  <div class="review-head">
+   <div>
+    <label class="name-field"><span>Name</span><input id="recordName" type="text" maxlength="80" autocomplete="off"></label>
+    <p id="saveNote" class="note" hidden></p>
+    <p id="transcribeTime" class="took" hidden></p>
+   </div>
+   <p id="reviewCount" class="count"></p>
+  </div>
+  <div id="reviewList"></div>
+  <div class="start-bar">
+   <button type="button" id="fillMeta" class="secondary">Fill IPA &amp; English</button>
+   <button type="button" id="beginShadow" class="primary">Start shadowing</button>
+  </div>
+ </section>
+
+ <section id="stagePractice" class="panel" hidden aria-label="Shadow">
+  <div class="practice-layout">
+   <aside id="sentenceNav" class="sentence-nav" aria-label="Sentences"></aside>
+   <div class="practice-main">
+    <p id="practiceCount" class="count"></p>
+    <p id="scriptLine" class="script"></p>
+    <p id="ipaLine" class="ipa-line"></p>
+    <p id="enLine" class="en-line"></p>
+    <div class="practice-actions">
+     <button type="button" id="prevSentence" class="secondary icon-btn" aria-label="Previous sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h2.2v14H6zM18.5 5 8.2 12l10.3 7z"/></svg></button>
+     <button type="button" id="playModel" class="primary">Play</button>
+     <button type="button" id="nextSentence" class="secondary icon-btn" aria-label="Next sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5.5 5l10.3 7L5.5 19z"/></svg></button>
+     <button type="button" id="recordBtn" class="secondary">Record</button>
+     <button type="button" id="stopBtn" class="secondary" hidden>Stop</button>
+    </div>
+    <p id="practiceStatus" class="status"></p>
+    <div id="checkBox" class="check-box" hidden>
+     <p id="scoreLine" class="score"></p>
+     <p id="diffLine" class="diff"></p>
+     <p id="heardLine" class="heard"></p>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+<script type="module">
+(()=>{'use strict';
+const el=id=>document.getElementById(id);
+const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const MODEL_TURBO='onnx-community/whisper-large-v3-turbo_timestamped';
+const MODEL_BASE='onnx-community/whisper-base_timestamped';
+const DB_NAME='french-listening-v1';
+const DB_STORE='recordings';
+const DB_AUDIO='audio';
+const PASS=0.82;
+
+const stages={upload:el('stageUpload'),review:el('stageReview'),practice:el('stagePractice')};
+let phase='upload';
+let job=0;
+let currentId=null;
+let sentences=[];
+let cursor=0;
+let duration=0;
+let audioUrl=null;
+let audioEl=null;
+let stopTimer=null;
+let libraryPromise=null;
+let transcriberPromise=null;
+let activeModel=MODEL_BASE;
+let downloadName='the speech model';
+const downloads=new Map();
+let g2pPromise=null;
+let sampleCache={id:null,samples:null};
+let micStream=null;
+let recorder=null;
+let recordChunks=[];
+let recording=false;
+
+function show(step){
+ phase=step;
+ Object.entries(stages).forEach(([name,node])=>{if(node)node.hidden=name!==step});
+ document.querySelectorAll('.steps [data-step]').forEach(button=>{
+  const name=button.dataset.step;
+  button.setAttribute('aria-current',name===step?'page':'false');
+  const ready=name==='upload'||(sentences.length>0&&!!currentId);
+  button.disabled=name!=='upload'&&!ready;
+ });
+ syncRecordingButtons();
+}
+function setError(text){
+ const node=el('uploadError');
+ if(!text){node.hidden=true;node.textContent='';return}
+ node.hidden=false;node.textContent=text;
+}
+function setWork(msg,ratio){
+ el('workBox').hidden=false;
+ el('workMsg').textContent=msg||'';
+ el('workFill').style.width=(ratio==null?'0':Math.max(0,Math.min(100,ratio)))+'%';
+}
+function clearWork(){el('workBox').hidden=true;el('workMsg').textContent='';el('workFill').style.width='0'}
+function stem(file){
+ const name=String(file&&file.name||'Recording').replace(/\.[^.]+$/,'');
+ return name.trim()||'Recording';
+}
+function clock(sec){
+ const s=Math.max(0,Math.floor(Number(sec)||0));
+ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function cleanText(text){
+ return String(text||'').replace(/\s+/g,' ').replace(/^[,.;:!?]+/,'').trim();
+}
+function endsSentence(text){
+ return /[.!?…]$/.test(String(text||'').trim())||/[.!?…]["»”')\]]*$/.test(String(text||'').trim());
+}
+function wordLevel(raw){return raw.every(word=>Number.isFinite(word.start)&&Number.isFinite(word.end))}
+function asSentence(sentence){
+ const start=Math.max(0,Number(sentence&&sentence.start)||0);
+ let end=Number(sentence&&sentence.end);
+ if(!Number.isFinite(end)||end<start+0.2)end=start+0.35;
+ return {
+  text:cleanText(sentence&&sentence.text),
+  ipa:String(sentence&&sentence.ipa||'').trim(),
+  en:String(sentence&&sentence.en||'').trim(),
+  start,end
+ };
+}
+function snapshot(){return sentences.map(asSentence)}
+function clampIndex(index){
+ if(!sentences.length)return 0;
+ return Math.max(0,Math.min(sentences.length-1,Number(index)||0));
+}
+
+function openDb(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE,{keyPath:'id'});
+   if(!db.objectStoreNames.contains(DB_AUDIO))db.createObjectStore(DB_AUDIO,{keyPath:'id'});
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('IndexedDB failed'));
+ });
+}
+async function withStore(store,mode,fn){
+ const db=await openDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,mode);
+  const result=fn(tx.objectStore(store));
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>reject(tx.error||new Error('IndexedDB transaction failed'));
+ });
+}
+function reqToPromise(request){
+ return new Promise((resolve,reject)=>{
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB request failed'));
+ });
+}
+async function listRecordings(){
+ const rows=await withStore(DB_STORE,'readonly',store=>reqToPromise(store.getAll()));
+ return (rows||[]).sort((a,b)=>(b.created||0)-(a.created||0));
+}
+async function getRecording(id){return withStore(DB_STORE,'readonly',store=>reqToPromise(store.get(id)))}
+async function getAudio(id){return withStore(DB_AUDIO,'readonly',store=>reqToPromise(store.get(id)))}
+async function putRecording(record){await withStore(DB_STORE,'readwrite',store=>store.put(record))}
+async function putAudio(id,blob){await withStore(DB_AUDIO,'readwrite',store=>store.put({id,blob,mimeType:blob.type||'audio/mpeg'}))}
+async function updateRecording(id,patch){
+ const record=await getRecording(id);
+ if(!record)return;
+ Object.assign(record,patch);
+ await putRecording(record);
+}
+async function deleteRecording(id){
+ await withStore(DB_STORE,'readwrite',store=>store.delete(id));
+ await withStore(DB_AUDIO,'readwrite',store=>store.delete(id));
+}
+
+function recordingIds(){
+ const select=el('fileSwitch');
+ if(!select)return [];
+ return [...select.options].map(option=>option.value).filter(Boolean);
+}
+function syncRecordingButtons(){
+ const prev=el('prevRecording');
+ const next=el('nextRecording');
+ const select=el('fileSwitch');
+ const ids=recordingIds();
+ const show=!!select&&!select.hidden&&ids.length>1;
+ prev.hidden=!show;next.hidden=!show;
+ if(!show){prev.disabled=true;next.disabled=true;return}
+ const index=ids.indexOf(currentId);
+ prev.disabled=index<=0;
+ next.disabled=index<0||index>=ids.length-1;
+}
+async function fillFileSwitch(){
+ const select=el('fileSwitch');
+ let records=[];
+ try{records=await listRecordings()}catch(_){}
+ select.replaceChildren();
+ if(!records.length){select.hidden=true;syncRecordingButtons();return}
+ select.hidden=false;
+ records.forEach(record=>{
+  const option=document.createElement('option');
+  option.value=record.id;
+  option.textContent=record.name||'Recording';
+  select.append(option);
+ });
+ select.value=currentId&&records.some(record=>record.id===currentId)?currentId:records[0].id;
+ syncRecordingButtons();
+}
+async function renderLibrary(){
+ const host=el('libraryList');
+ let records=[];
+ try{records=await listRecordings()}catch(_){el('library').hidden=true;fillFileSwitch();return}
+ el('library').hidden=false;
+ host.replaceChildren();
+ if(!records.length){
+  const empty=document.createElement('p');
+  empty.className='library-empty';
+  empty.textContent='Saved recordings appear here.';
+  host.append(empty);
+  fillFileSwitch();
+  return;
+ }
+ records.forEach(record=>{
+  const row=document.createElement('div');
+  row.className='library-item';
+  const main=document.createElement('div');
+  main.className='library-main';
+  const title=document.createElement('strong');
+  title.textContent=record.name||'Recording';
+  const meta=document.createElement('span');
+  meta.textContent=clock(record.duration)+' · '+(record.sentences||[]).length+' sentences';
+  main.append(title,meta);
+  const actions=document.createElement('div');
+  actions.className='library-actions';
+  const edit=document.createElement('button');
+  edit.type='button';edit.className='secondary';edit.textContent='Editor';
+  edit.addEventListener('click',()=>openRecording(record.id,'review'));
+  const practice=document.createElement('button');
+  practice.type='button';practice.className='primary';practice.textContent='Shadow';
+  practice.addEventListener('click',()=>openRecording(record.id,'practice'));
+  const del=document.createElement('button');
+  del.type='button';del.className='secondary';del.textContent='Delete';
+  del.addEventListener('click',async()=>{
+   if(!window.confirm('Delete this recording?'))return;
+   await deleteRecording(record.id);
+   if(currentId===record.id){
+    currentId=null;sentences=[];revokeAudio();show('upload');
+   }
+   renderLibrary();
+  });
+  actions.append(edit,practice,del);
+  row.append(main,actions);
+  host.append(row);
+ });
+ fillFileSwitch();
+}
+
+function revokeAudio(){
+ stopAudio();
+ if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null}
+ audioEl=null;
+}
+function attachAudio(blob){
+ revokeAudio();
+ audioUrl=URL.createObjectURL(blob);
+ audioEl=new Audio(audioUrl);
+ audioEl.preload='auto';
+}
+function stopAudio(){
+ if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
+ if(audioEl){try{audioEl.pause()}catch(_){}}
+}
+function playBounds(from,to){
+ if(!audioEl)return Promise.resolve();
+ stopAudio();
+ const start=Math.max(0,Number(from)||0);
+ const end=Math.max(start+0.05,Number(to)||start+0.35);
+ return new Promise(resolve=>{
+  const finish=()=>{
+   if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
+   audioEl.removeEventListener('ended',finish);
+   try{audioEl.pause()}catch(_){}
+   resolve();
+  };
+  audioEl.addEventListener('ended',finish);
+  const seek=()=>{
+   audioEl.currentTime=start;
+   const play=audioEl.play();
+   if(play&&play.catch)play.catch(()=>finish());
+   const ms=Math.max(80,(end-start)*1000/Math.max(0.5,audioEl.playbackRate||1));
+   stopTimer=setTimeout(finish,ms);
+  };
+  if(audioEl.readyState>=1)seek();
+  else audioEl.addEventListener('loadedmetadata',seek,{once:true});
+ });
+}
+
+function sentencesFromWords(chunks){
+ const raw=(chunks||[]).map(chunk=>({
+  text:cleanText(chunk.text),
+  start:Array.isArray(chunk.timestamp)?chunk.timestamp[0]:null,
+  end:Array.isArray(chunk.timestamp)?chunk.timestamp[1]:null
+ })).filter(word=>word.text);
+ if(!raw.length)return [];
+ if(!wordLevel(raw)){
+  return raw.flatMap(segment=>splitRough(segment.text,segment.start||0,segment.end||((segment.start||0)+0.4))).map(asSentence).filter(s=>s.text);
+ }
+ let last=0;
+ raw.forEach(word=>{
+  if(word.start==null)word.start=last;
+  if(word.end==null||word.end<word.start)word.end=word.start+0.2;
+  last=word.end;
+ });
+ const out=[];
+ let bucket=[];
+ const flush=()=>{
+  if(!bucket.length)return;
+  const text=cleanText(bucket.map(word=>word.text).join(' '));
+  if(text)out.push(asSentence({text,start:bucket[0].start,end:bucket[bucket.length-1].end}));
+  bucket=[];
+ };
+ raw.forEach((word,index)=>{
+  bucket.push(word);
+  const next=raw[index+1];
+  const gap=next?next.start-word.end:0;
+  const nextText=next?cleanText(next.text):'';
+  const continues=!!nextText&&/^[a-zàâäéèêëïîôùûüç0-9(]/i.test(nextText);
+  if(endsSentence(word.text)||bucket.length>=28||(gap>=0.85&&bucket.length>=4&&!continues))flush();
+ });
+ flush();
+ return out.filter(s=>s.text);
+}
+function splitRough(text,start,end){
+ const parts=cleanText(text).split(/(?<=[.!?…])\s+/).filter(Boolean);
+ if(parts.length<=1)return [{text:cleanText(text),start,end}];
+ const span=Math.max(0.3,(end-start)/parts.length);
+ return parts.map((part,i)=>({text:part,start:start+i*span,end:start+(i+1)*span}));
+}
+
+async function loadLibrary(){
+ if(libraryPromise)return libraryPromise;
+ libraryPromise=import(LIB).catch(error=>{libraryPromise=null;throw error});
+ return libraryPromise;
+}
+async function openPipeline(pipeline,env,model,device,dtype,onProgress){
+ const hosts=['https://huggingface.co/','https://hf-mirror.com/'];
+ let lastError;
+ for(const host of hosts){
+  if(env.remoteHost)env.remoteHost=host;
+  try{
+   return await pipeline('automatic-speech-recognition',model,{progress_callback:onProgress,device,dtype});
+  }catch(error){
+   lastError=error;
+   setWork('Trying another download source…',null);
+  }
+ }
+ throw lastError;
+}
+async function loadTranscriber(onProgress){
+ if(transcriberPromise)return transcriberPromise;
+ transcriberPromise=(async()=>{
+  const {pipeline,env}=await loadLibrary();
+  env.allowLocalModels=false;
+  env.useBrowserCache=true;
+  if(env.backends&&env.backends.onnx&&env.backends.onnx.wasm)env.backends.onnx.wasm.numThreads=1;
+  const gpu=navigator.gpu?await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(resolve=>setTimeout(()=>resolve(null),1500))]).catch(()=>null):null;
+  if(gpu){
+   try{
+    activeModel=MODEL_TURBO;
+    downloadName='Whisper Large V3 Turbo';
+    return await openPipeline(pipeline,env,MODEL_TURBO,'webgpu',{encoder_model:'fp16',decoder_model_merged:'q4'},onProgress);
+   }catch(_){
+    downloads.clear();
+    setWork('Large model could not start. Using the smaller multilingual model…',null);
+   }
+  }
+  activeModel=MODEL_BASE;
+  downloadName='the smaller multilingual model';
+  return openPipeline(pipeline,env,MODEL_BASE,'wasm',{encoder_model:'q8',decoder_model_merged:'q4'},onProgress);
+ })().catch(error=>{transcriberPromise=null;throw error});
+ return transcriberPromise;
+}
+function onDownload(update){
+ if(!update||update.status!=='progress'||!update.file)return;
+ downloads.set(update.file,{loaded:update.loaded||0,total:update.total||0});
+ let loaded=0,total=0;
+ downloads.forEach(file=>{loaded+=file.loaded;total+=file.total});
+ const ratio=total?loaded/total*100:0;
+ setWork('Downloading '+downloadName+'… '+Math.round(ratio)+'%',ratio);
+}
+async function audioTo16k(fileOrBlob){
+ const bytes=await fileOrBlob.arrayBuffer();
+ const context=new AudioContext();
+ let decoded;
+ try{decoded=await context.decodeAudioData(bytes.slice(0))}
+ finally{await context.close()}
+ if(decoded.duration<0.4)throw new Error('The recording is too short.');
+ if(decoded.duration>45*60)throw new Error('Use a recording under 45 minutes.');
+ const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000);
+ const source=offline.createBufferSource();
+ source.buffer=decoded;
+ source.connect(offline.destination);
+ source.start();
+ const rendered=await offline.startRendering();
+ return {samples:new Float32Array(rendered.getChannelData(0)),duration:decoded.duration};
+}
+async function samplesForCurrent(){
+ if(sampleCache.id===currentId&&sampleCache.samples)return sampleCache.samples;
+ const saved=await getAudio(currentId);
+ if(!saved||!saved.blob)throw new Error('That saved recording could not be opened.');
+ const {samples}=await audioTo16k(saved.blob);
+ sampleCache={id:currentId,samples};
+ return samples;
+}
+async function transcribeFrench(samplesOrClip,wordTimes){
+ const transcriber=await loadTranscriber(onDownload);
+ const options={language:'french',task:'transcribe',chunk_length_s:28,stride_length_s:5};
+ if(wordTimes)options.return_timestamps='word';
+ else options.return_timestamps=false;
+ return transcriber(samplesOrClip,options);
+}
+
+async function loadG2P(){
+ if(g2pPromise)return g2pPromise;
+ g2pPromise=import('https://cdn.jsdelivr.net/npm/tinyg2p@0.2.0/+esm').then(mod=>mod.G2P.load('fr-FR'));
+ return g2pPromise;
+}
+async function makeIpa(text){
+ const clean=cleanText(text);
+ if(!clean)return '';
+ try{
+  const g2p=await loadG2P();
+  return String(g2p.ipa(clean)||'').trim();
+ }catch(_){return ''}
+}
+async function makeEnglish(text){
+ const clean=cleanText(text);
+ if(!clean)return '';
+ const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(clean.slice(0,450))+'&langpair=fr|en';
+ const res=await fetch(url);
+ if(!res.ok)throw new Error('Translation failed');
+ const data=await res.json();
+ const out=data&&data.responseData&&data.responseData.translatedText;
+ return cleanText(out||'');
+}
+async function enrichSentence(sentence,force){
+ const item=asSentence(sentence);
+ if((!item.ipa||force)&&item.text)item.ipa=await makeIpa(item.text);
+ if((!item.en||force)&&item.text){
+  try{item.en=await makeEnglish(item.text)}catch(_){}
+ }
+ return item;
+}
+async function enrichAll(force){
+ for(let i=0;i<sentences.length;i++){
+  setWork('IPA & English '+(i+1)+' / '+sentences.length+'…',Math.round((i/Math.max(1,sentences.length))*100));
+  sentences[i]=await enrichSentence(sentences[i],force);
+ }
+}
+
+async function remember(){
+ if(!currentId)return;
+ await updateRecording(currentId,{
+  name:el('recordName').value.trim()||'Recording',
+  sentences:snapshot(),
+  place:clampIndex(cursor),
+  duration
+ });
+ el('saveNote').hidden=false;
+ el('saveNote').textContent='Saved in this browser.';
+ fillFileSwitch();
+}
+
+function updateReviewCount(){
+ el('reviewCount').textContent=sentences.length+' sentence'+(sentences.length===1?'':'s');
+}
+function renderReview(){
+ const host=el('reviewList');
+ host.replaceChildren();
+ updateReviewCount();
+ sentences.forEach((sentence,index)=>{
+  const card=document.createElement('article');
+  card.className='sentence'+(index===cursor?' now':'');
+  card.dataset.index=String(index);
+  const top=document.createElement('div');
+  top.className='sentence-top';
+  const title=document.createElement('b');
+  title.textContent=String(index+1).padStart(2,'0');
+  const meta=document.createElement('span');
+  meta.className='meta';
+  meta.textContent=clock(sentence.start)+' – '+clock(sentence.end);
+  top.append(title,meta);
+  const fields=document.createElement('div');
+  fields.className='fields';
+  const fr=document.createElement('label');
+  fr.innerHTML='<span>French</span>';
+  const frArea=document.createElement('textarea');
+  frArea.rows=2;frArea.value=sentence.text||'';
+  frArea.addEventListener('input',()=>{sentences[index].text=frArea.value;remember()});
+  fr.append(frArea);
+  const ipa=document.createElement('label');
+  ipa.innerHTML='<span>IPA</span>';
+  const ipaInput=document.createElement('input');
+  ipaInput.className='ipa';ipaInput.value=sentence.ipa||'';
+  ipaInput.addEventListener('input',()=>{sentences[index].ipa=ipaInput.value;remember()});
+  ipa.append(ipaInput);
+  const en=document.createElement('label');
+  en.innerHTML='<span>English</span>';
+  const enInput=document.createElement('input');
+  enInput.value=sentence.en||'';
+  enInput.addEventListener('input',()=>{sentences[index].en=enInput.value;remember()});
+  en.append(enInput);
+  fields.append(fr,ipa,en);
+  const actions=document.createElement('div');
+  actions.className='row-actions';
+  const play=document.createElement('button');
+  play.type='button';play.className='secondary';play.textContent='Play';
+  play.addEventListener('click',()=>{cursor=index;renderReview();playBounds(sentence.start,sentence.end)});
+  const startMinus=document.createElement('button');
+  startMinus.type='button';startMinus.className='secondary';startMinus.textContent='Start −0.1';
+  startMinus.addEventListener('click',()=>nudge(index,'start',-0.1));
+  const startPlus=document.createElement('button');
+  startPlus.type='button';startPlus.className='secondary';startPlus.textContent='Start +0.1';
+  startPlus.addEventListener('click',()=>nudge(index,'start',0.1));
+  const endMinus=document.createElement('button');
+  endMinus.type='button';endMinus.className='secondary';endMinus.textContent='End −0.1';
+  endMinus.addEventListener('click',()=>nudge(index,'end',-0.1));
+  const endPlus=document.createElement('button');
+  endPlus.type='button';endPlus.className='secondary';endPlus.textContent='End +0.1';
+  endPlus.addEventListener('click',()=>nudge(index,'end',0.1));
+  const split=document.createElement('button');
+  split.type='button';split.className='secondary';split.textContent='Split';
+  split.addEventListener('click',()=>splitSentence(index));
+  const merge=document.createElement('button');
+  merge.type='button';merge.className='secondary';merge.textContent='Merge next';
+  merge.disabled=index>=sentences.length-1;
+  merge.addEventListener('click',()=>mergeSentence(index));
+  const fill=document.createElement('button');
+  fill.type='button';fill.className='secondary';fill.textContent='IPA / EN';
+  fill.addEventListener('click',async()=>{
+   fill.disabled=true;
+   try{
+    sentences[index]=await enrichSentence(sentences[index],true);
+    await remember();
+    renderReview();
+   }finally{fill.disabled=false}
+  });
+  actions.append(play,startMinus,startPlus,endMinus,endPlus,split,merge,fill);
+  card.append(top,fields,actions);
+  host.append(card);
+ });
+}
+function nudge(index,edge,delta){
+ const sentence=sentences[index];
+ if(!sentence)return;
+ const prev=sentences[index-1];
+ const next=sentences[index+1];
+ if(edge==='start'){
+  let start=Math.max(0,sentence.start+delta);
+  if(prev)start=Math.max(prev.start+0.15,start);
+  start=Math.min(start,sentence.end-0.15);
+  sentence.start=Math.round(start*100)/100;
+  if(prev)prev.end=sentence.start;
+ }else{
+  let end=sentence.end+delta;
+  if(next)end=Math.min(next.end-0.15,end);
+  end=Math.max(end,sentence.start+0.15);
+  if(duration)end=Math.min(end,duration);
+  sentence.end=Math.round(end*100)/100;
+  if(next)next.start=sentence.end;
+ }
+ remember();
+ renderReview();
+}
+function splitSentence(index){
+ const sentence=sentences[index];
+ if(!sentence)return;
+ const words=cleanText(sentence.text).split(/\s+/).filter(Boolean);
+ if(words.length<2)return;
+ const mid=Math.ceil(words.length/2);
+ const at=sentence.start+(sentence.end-sentence.start)*0.5;
+ const left=asSentence({text:words.slice(0,mid).join(' '),start:sentence.start,end:at,ipa:'',en:''});
+ const right=asSentence({text:words.slice(mid).join(' '),start:at,end:sentence.end,ipa:'',en:''});
+ sentences.splice(index,1,left,right);
+ cursor=index;
+ remember();
+ renderReview();
+}
+function mergeSentence(index){
+ const a=sentences[index];
+ const b=sentences[index+1];
+ if(!a||!b)return;
+ sentences.splice(index,2,asSentence({
+  text:cleanText(a.text+' '+b.text),
+  start:a.start,
+  end:b.end,
+  ipa:cleanText((a.ipa||'')+' '+(b.ipa||'')),
+  en:cleanText((a.en||'')+(b.en?((a.en?'; ':'')+b.en):''))
+ }));
+ cursor=index;
+ remember();
+ renderReview();
+}
+
+function normalizeFr(text){
+ return String(text||'')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'')
+  .replace(/[’‘]/g,"'")
+  .replace(/[^a-z0-9'\s]/g,' ')
+  .replace(/\s+/g,' ')
+  .trim();
+}
+function tokens(text){return normalizeFr(text).split(' ').filter(Boolean)}
+function scoreMatch(target,heard){
+ const a=tokens(target);
+ const b=tokens(heard);
+ if(!a.length)return {ratio:0,parts:[]};
+ let i=0,j=0;
+ const parts=[];
+ let ok=0;
+ while(i<a.length||j<b.length){
+  if(i<a.length&&j<b.length&&a[i]===b[j]){
+   parts.push({t:a[i],ok:true});ok++;i++;j++;continue;
+  }
+  if(j<b.length&&(i>=a.length||(j+1<b.length&&a[i]===b[j+1]))){
+   parts.push({t:b[j],ok:false,extra:true});j++;continue;
+  }
+  if(i<a.length){
+   parts.push({t:a[i],ok:false});i++;
+   if(j<b.length&&(i>=a.length||a[i]!==b[j]))j++;
+   continue;
+  }
+  break;
+ }
+ return {ratio:ok/a.length,parts};
+}
+function paintDiff(parts){
+ const host=el('diffLine');
+ host.replaceChildren();
+ parts.forEach(part=>{
+  const span=document.createElement('span');
+  span.textContent=part.t+' ';
+  span.className=part.ok?'ok':'bad';
+  host.append(span);
+ });
+}
+
+function renderSentenceNav(){
+ const nav=el('sentenceNav');
+ nav.replaceChildren();
+ sentences.forEach((sentence,index)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='jump'+(index===cursor?' now':'');
+  button.innerHTML='<b>'+String(index+1).padStart(2,'0')+'</b><span>'+clock(sentence.start)+'</span>';
+  button.addEventListener('click',()=>enterPractice(index));
+  nav.append(button);
+ });
+}
+function syncPracticeButtons(){
+ el('prevSentence').disabled=cursor<=0;
+ el('nextSentence').disabled=cursor>=sentences.length-1;
+}
+function paintPractice(){
+ const sentence=sentences[cursor];
+ if(!sentence)return;
+ el('practiceCount').textContent=(cursor+1)+' / '+sentences.length;
+ el('scriptLine').textContent=sentence.text||'';
+ el('ipaLine').textContent=sentence.ipa?('/'+sentence.ipa.replace(/^\/|\/$/g,'')+'/'):'';
+ el('enLine').textContent=sentence.en||'';
+ el('checkBox').hidden=true;
+ el('practiceStatus').textContent='Play the line, then record your shadowing.';
+ renderSentenceNav();
+ syncPracticeButtons();
+}
+function enterPractice(index){
+ stopRecording(true);
+ stopAudio();
+ cursor=clampIndex(index);
+ paintPractice();
+ remember();
+}
+function beginPractice(index){
+ show('practice');
+ enterPractice(index==null?cursor:index);
+}
+
+async function ensureMic(){
+ if(micStream)return micStream;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone unavailable.');
+ micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+ return micStream;
+}
+function stopRecording(discard){
+ if(recorder&&recorder.state!=='inactive'){
+  try{recorder.stop()}catch(_){}
+ }
+ recording=false;
+ el('recordBtn').hidden=false;
+ el('stopBtn').hidden=true;
+ if(discard)recordChunks=[];
+}
+async function startRecording(){
+ const sentence=sentences[cursor];
+ if(!sentence)return;
+ stopAudio();
+ el('checkBox').hidden=true;
+ const stream=await ensureMic();
+ recordChunks=[];
+ const types=['audio/webm;codecs=opus','audio/webm','audio/mp4'];
+ const mime=types.find(type=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type));
+ recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+ recorder.ondataavailable=event=>{if(event.data&&event.data.size)recordChunks.push(event.data)};
+ recorder.onstop=()=>finishRecording();
+ recorder.start();
+ recording=true;
+ el('recordBtn').hidden=true;
+ el('stopBtn').hidden=false;
+ el('practiceStatus').innerHTML='<span class="rec-dot"></span>Recording… speak the French line.';
+}
+async function finishRecording(){
+ recording=false;
+ el('recordBtn').hidden=false;
+ el('stopBtn').hidden=true;
+ if(!recordChunks.length){
+  el('practiceStatus').textContent='No audio captured. Try again.';
+  return;
+ }
+ const blob=new Blob(recordChunks,{type:recorder&&recorder.mimeType||'audio/webm'});
+ recordChunks=[];
+ el('practiceStatus').textContent='Checking your recording…';
+ try{
+  const {samples}=await audioTo16k(blob);
+  const result=await transcribeFrench(samples,false);
+  const heard=cleanText(typeof result==='string'?result:(result&&result.text)||'');
+  const target=sentences[cursor]&&sentences[cursor].text||'';
+  const scored=scoreMatch(target,heard);
+  el('checkBox').hidden=false;
+  const pass=scored.ratio>=PASS;
+  el('scoreLine').className='score '+(pass?'pass':'fail');
+  el('scoreLine').textContent=pass
+   ?('Match '+Math.round(scored.ratio*100)+'% — good')
+   :('Match '+Math.round(scored.ratio*100)+'% — try again');
+  paintDiff(scored.parts);
+  el('heardLine').textContent=heard?('Heard: '+heard):'Heard: (empty)';
+  el('practiceStatus').textContent=pass?'Close enough. Move on or record again.':'Listen once more, then record again.';
+ }catch(error){
+  el('practiceStatus').textContent=(error&&error.message)||'Could not check that recording.';
+ }
+}
+
+async function startJob(file){
+ const mine=++job;
+ setError('');
+ show('upload');
+ setWork('Reading audio…',5);
+ try{
+  const {samples,duration:secs}=await audioTo16k(file);
+  if(mine!==job)return;
+  duration=secs;
+  setWork('Loading speech model…',12);
+  const result=await transcribeFrench(samples,true);
+  if(mine!==job)return;
+  setWork('Splitting sentences…',78);
+  let built=sentencesFromWords(result&&result.chunks);
+  if(!built.length&&result&&result.text){
+   built=splitRough(result.text,0,duration).map(asSentence);
+  }
+  if(!built.length)throw new Error('No French speech was found.');
+  sentences=built;
+  setWork('Adding IPA and English…',86);
+  try{await enrichAll(false)}catch(_){}
+  if(mine!==job)return;
+  const id='fr-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  const record={
+   id,
+   name:stem(file),
+   fileName:file.name||'recording',
+   created:Date.now(),
+   duration,
+   sentences:snapshot(),
+   place:0
+  };
+  await putRecording(record);
+  await putAudio(id,file);
+  currentId=id;
+  cursor=0;
+  sampleCache={id,samples};
+  attachAudio(file);
+  el('recordName').value=record.name;
+  el('transcribeTime').hidden=false;
+  el('transcribeTime').textContent='Transcribed in this browser.';
+  clearWork();
+  await renderLibrary();
+  show('review');
+  renderReview();
+  remember();
+ }catch(error){
+  if(mine!==job)return;
+  clearWork();
+  setError((error&&error.message)||'Could not process that file.');
+  show('upload');
+ }
+}
+
+async function openRecording(id,mode){
+ const mine=++job;
+ setError('');
+ show('upload');
+ setWork('Opening recording…',null);
+ try{
+  const record=await getRecording(id);
+  const audio=await getAudio(id);
+  if(!record||!audio||!audio.blob)throw new Error('That recording could not be opened.');
+  if(mine!==job)return;
+  currentId=id;
+  sentences=(record.sentences||[]).map(asSentence);
+  duration=Number(record.duration)||0;
+  cursor=clampIndex(record.place);
+  attachAudio(audio.blob);
+  sampleCache={id:null,samples:null};
+  el('recordName').value=record.name||'Recording';
+  el('transcribeTime').hidden=true;
+  clearWork();
+  await fillFileSwitch();
+  if(mode==='practice')beginPractice(cursor);
+  else{
+   show('review');
+   renderReview();
+  }
+ }catch(error){
+  if(mine!==job)return;
+  clearWork();
+  setError((error&&error.message)||'Could not open that recording.');
+  show('upload');
+ }
+}
+function stepRecording(delta){
+ const ids=recordingIds();
+ const index=ids.indexOf(currentId);
+ const next=index+delta;
+ if(next<0||next>=ids.length)return;
+ openRecording(ids[next],phase==='practice'?'practice':'review');
+}
+
+el('pick').addEventListener('click',()=>el('file').click());
+el('file').addEventListener('change',()=>{
+ const file=el('file').files&&el('file').files[0];
+ el('file').value='';
+ if(file)startJob(file);
+});
+const drop=el('drop');
+['dragenter','dragover'].forEach(name=>drop.addEventListener(name,event=>{
+ event.preventDefault();drop.classList.add('over');
+}));
+['dragleave','drop'].forEach(name=>drop.addEventListener(name,event=>{
+ event.preventDefault();drop.classList.remove('over');
+}));
+drop.addEventListener('drop',event=>{
+ const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
+ if(file)startJob(file);
+});
+document.querySelectorAll('.steps [data-step]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const step=button.dataset.step;
+  if(step==='upload'){show('upload');return}
+  if(!currentId||!sentences.length)return;
+  if(step==='review'){show('review');renderReview();return}
+  if(step==='practice')beginPractice(cursor);
+ });
+});
+el('fileSwitch').addEventListener('change',()=>{
+ const id=el('fileSwitch').value;
+ if(!id||id===currentId)return;
+ openRecording(id,phase==='practice'?'practice':'review');
+});
+el('prevRecording').addEventListener('click',()=>stepRecording(-1));
+el('nextRecording').addEventListener('click',()=>stepRecording(1));
+el('recordName').addEventListener('change',()=>remember());
+el('fillMeta').addEventListener('click',async()=>{
+ el('fillMeta').disabled=true;
+ show('upload');
+ setWork('Filling IPA and English…',0);
+ try{
+  await enrichAll(true);
+  await remember();
+  clearWork();
+  show('review');
+  renderReview();
+ }catch(error){
+  clearWork();
+  show('review');
+  el('saveNote').hidden=false;
+  el('saveNote').textContent=(error&&error.message)||'Could not fill every line.';
+ }finally{el('fillMeta').disabled=false}
+});
+el('beginShadow').addEventListener('click',()=>beginPractice(0));
+el('prevSentence').addEventListener('click',()=>enterPractice(cursor-1));
+el('nextSentence').addEventListener('click',()=>enterPractice(cursor+1));
+el('playModel').addEventListener('click',async()=>{
+ const sentence=sentences[cursor];
+ if(!sentence)return;
+ el('practiceStatus').textContent='Playing…';
+ await playBounds(sentence.start,sentence.end);
+ if(!recording)el('practiceStatus').textContent='Your turn — press Record.';
+});
+el('recordBtn').addEventListener('click',()=>{
+ startRecording().catch(error=>{
+  el('practiceStatus').textContent=(error&&error.message)||'Microphone permission is needed.';
+ });
+});
+el('stopBtn').addEventListener('click',()=>stopRecording(false));
+document.addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ if(phase!=='practice')return;
+ if(event.target&&event.target.closest&&event.target.closest('input,textarea,select,button'))return;
+ if(event.key==='ArrowLeft'){event.preventDefault();enterPractice(cursor-1)}
+ if(event.key==='ArrowRight'){event.preventDefault();enterPractice(cursor+1)}
+});
+
+show('upload');
+renderLibrary().catch(()=>{});
+})();
+</script>
+</body>
+</html>
