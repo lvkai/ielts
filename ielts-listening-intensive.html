@@ -96,7 +96,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
 .setting{position:relative;display:flex;align-items:center}.setting span{position:absolute;left:0;bottom:calc(100% + 3px);font-size:11px;line-height:1;color:var(--muted);font-weight:650;white-space:nowrap}.setting select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:42px;padding:0 28px 0 12px;font-weight:700}
 .note{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}.note.warn{color:var(--red)}
 .name-field{display:flex;align-items:center;gap:8px;margin-top:10px}.name-fields{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}.name-fields .name-field{margin-top:0}.name-field span{font-size:12px;color:var(--muted);font-weight:750}.name-field input{width:min(360px,100%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}.group-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.group-filter button{border:1px solid var(--line);background:#fff;color:#455874;border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:750}.group-filter button[aria-pressed="true"]{background:var(--blue-soft);border-color:#c5d4ff;color:var(--blue)}.library-group{display:block;margin-top:2px;color:var(--blue);font-size:12px;font-weight:700}
-.daily-stats{margin-top:22px}.daily-stats h2{margin:0 0 8px;font-size:16px;letter-spacing:-.02em}.daily-list{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}.daily-list li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.daily-list li:first-child{border-top:0;padding-top:2px}.daily-list .day{color:var(--text);font-size:14px;font-weight:650}.daily-list .day-time{color:var(--text);font-size:14px;font-weight:400}.daily-list li.today .day{font-weight:750}.daily-empty{margin:0;color:var(--muted);font-size:13px}
+.daily-stats{margin-top:22px}.daily-open{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer}.daily-open h2{margin:0;font-size:16px;letter-spacing:-.02em;color:var(--text)}.daily-open .daily-total{color:var(--text);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}.daily-open:hover h2,.daily-open:hover .daily-total{color:var(--blue)}.daily-card{width:min(460px,100%);max-height:min(78vh,640px);display:flex;flex-direction:column}.daily-card .dialog-copy{margin:8px 0 0}.daily-dialog-list{list-style:none;margin:14px 0 0;padding:0;overflow:auto;flex:1;min-height:0}.daily-day{border-top:1px solid var(--line)}.daily-day:first-child{border-top:0}.daily-day-btn{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;padding:12px 0;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}.daily-day-btn .day{color:var(--text);font-size:14px;font-weight:650}.daily-day-btn .day-time{color:var(--text);font-size:14px;font-weight:400}.daily-day.open .day{font-weight:750}.daily-day-btn:hover .day,.daily-day-btn:hover .day-time{color:var(--blue)}.daily-recs{list-style:none;margin:0 0 10px;padding:0 0 0 12px;display:none}.daily-day.open .daily-recs{display:block}.daily-recs li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:6px 0;font-variant-numeric:tabular-nums}.daily-recs .rec-name{color:var(--muted);font-size:13px;font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.daily-recs .rec-time{color:var(--text);font-size:13px;flex:none}.daily-empty-note{margin:12px 0 0;color:var(--muted);font-size:13px}
 .library{margin-top:22px}.library-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.library h2{margin:0;font-size:16px;letter-spacing:-.02em}.library-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.library-tools .select-all{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;cursor:pointer;user-select:none}.library-tools .select-all input{width:16px;height:16px;accent-color:var(--blue)}.library-tools .export{border:1px solid #d8e1f0;background:#fff;color:#455874;border-radius:999px;min-height:34px;padding:0 14px;font-size:12px;font-weight:750}.library-tools .export:hover:not(:disabled){background:#f6f8fc}.library-hint{margin:0 0 8px;color:var(--muted);font-size:12px}.library-empty{margin:8px 0 0;color:var(--muted);font-size:13px}.library-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.library-item.dragging{opacity:.45}.library-check{flex:none;display:grid;place-items:center;width:22px;align-self:center}.library-check input{width:16px;height:16px;accent-color:var(--blue)}.library-main{display:flex;align-items:center;gap:8px;flex:0 1 46%;min-width:0}.library-main.can-drag{cursor:grab;touch-action:none;user-select:none}.library-main.can-drag:active{cursor:grabbing}.drag-handle{width:32px;height:40px;border:0;background:transparent;color:#8b97ab;border-radius:8px;display:grid;place-items:center;flex-shrink:0;padding:0;cursor:grab}.drag-handle:hover{background:#f3f6fb;color:var(--text)}.drag-handle svg{width:16px;height:16px}.library-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.library-copy b{font-weight:750}.library-meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.library-cols{display:flex;align-items:center;gap:12px;padding:0 0 6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}.library-cols .library-check{visibility:hidden}.library-cols .library-main{flex:0 1 46%;min-width:0}.library-cols .library-played,.library-cols .library-actions{flex-shrink:0}.library-cols .library-actions{margin-left:auto;min-width:238px}.library-played{flex:none;width:4.5em;text-align:right;color:var(--text);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}.library-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;margin-left:auto}.library-actions button{border-radius:999px;min-height:34px;padding:0 12px;font-size:12px;font-weight:750}.library-actions .edit,.library-actions .listen,.library-actions .practice{border:1px solid #d8e1f0;background:#fff;color:#455874}.library-actions .danger{width:34px;min-width:34px;height:34px;padding:0;border:0;background:none;color:#455874;font-size:20px;line-height:1}
 .dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.dialog-actions .primary,.dialog-actions .secondary{min-height:42px}.dialog-copy{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
 .player-bit{display:flex;align-items:flex-start;gap:8px;width:100%;border:0;background:transparent;border-radius:10px;min-height:48px;padding:8px 12px;text-align:left;line-height:1.45;color:var(--muted);font-size:22px;font-weight:400;cursor:pointer}.player-bit.now{color:var(--text)}.player-bit .lyric-copy{margin-top:.2em;cursor:pointer}.player-bit:focus-visible{outline:3px solid #adc0ff;outline-offset:2px}.player-roll{will-change:transform}.player-head{display:flex;justify-content:flex-end;padding:0 0 8px}.player-count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}.player-focus{position:relative;overflow:hidden;height:min(40vh,260px);margin-top:28px}.player-hidden{margin:16px 0;color:var(--muted)}
@@ -135,10 +135,11 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
    <input id="file" type="file" accept=".mp3,audio/mpeg,.wav,audio/wav,.m4a,audio/mp4,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
-  <div id="dailyStats" class="daily-stats" aria-label="Practice time by day">
-   <h2>Practice time</h2>
-   <ul id="dailyList" class="daily-list"></ul>
-   <p id="dailyEmpty" class="daily-empty" hidden>Play a recording to start today's total.</p>
+  <div id="dailyStats" class="daily-stats" aria-label="Practice time">
+   <button type="button" id="dailyOpen" class="daily-open" aria-haspopup="dialog">
+    <h2>Practice time</h2>
+    <span id="dailyTotal" class="daily-total">0:00</span>
+   </button>
   </div>
   <div id="library" class="library" hidden>
    <div class="library-head">
@@ -242,6 +243,15 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
     <button type="button" id="packExclude" class="secondary">Without progress</button>
     <button type="button" id="packCancel" class="secondary">Cancel</button>
    </div>
+  </div>
+ </div>
+ <div id="dailyDialog" class="toast" hidden role="dialog" aria-modal="true" aria-labelledby="dailyDialogTitle">
+  <div class="toast-card daily-card">
+   <h2 id="dailyDialogTitle">Practice time</h2>
+   <p class="dialog-copy">Total <span id="dailyDialogTotal">0:00</span></p>
+   <ul id="dailyDialogList" class="daily-dialog-list"></ul>
+   <p id="dailyDialogEmpty" class="daily-empty-note" hidden>Play a recording to start today's total.</p>
+   <div class="dialog-actions"><button type="button" id="dailyClose" class="secondary">Close</button></div>
   </div>
  </div>
 </div>
@@ -768,6 +778,8 @@ const DAILY_KEY='ielts-intensive-daily';
 const DAILY_KEEP=60;
 let dailyMs=0;
 let dailyDay='';
+let dailyOpenKey='';
+let dailyNameCache={};
 function dayKey(date){
  const at=date instanceof Date?date:new Date();
  return at.getFullYear()+'-'+String(at.getMonth()+1).padStart(2,'0')+'-'+String(at.getDate()).padStart(2,'0');
@@ -781,6 +793,22 @@ function readDailyMap(){
 function writeDailyMap(map){
  try{localStorage.setItem(DAILY_KEY,JSON.stringify(map))}catch(_){}
 }
+function dayEntry(value){
+ if(value&&typeof value==='object'&&!Array.isArray(value)){
+  const rows=value.r&&typeof value.r==='object'&&!Array.isArray(value.r)?value.r:{};
+  const recs={};
+  Object.keys(rows).forEach(id=>{
+   const ms=Math.max(0,Math.round(Number(rows[id])||0));
+   if(ms>0)recs[id]=ms;
+  });
+  let total=Math.max(0,Math.round(Number(value.t)||0));
+  const sum=Object.keys(recs).reduce((n,id)=>n+recs[id],0);
+  if(!total)total=sum;
+  return {t:total,r:recs};
+ }
+ const total=Math.max(0,Math.round(Number(value)||0));
+ return {t:total,r:{}};
+}
 function pruneDailyMap(map){
  const keys=Object.keys(map).filter(key=>/^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
  if(keys.length<=DAILY_KEEP)return map;
@@ -791,16 +819,23 @@ function ensureDaily(){
  const key=dayKey();
  if(dailyDay===key)return;
  dailyDay=key;
- dailyMs=Math.max(0,Number(readDailyMap()[key])||0);
+ dailyMs=dayEntry(readDailyMap()[key]).t;
+}
+function livePlayMs(){
+ return playMark!=null?Math.max(0,performance.now()-playMark):0;
 }
 function addDailyPlay(delta){
  if(!(delta>0))return;
  ensureDaily();
  dailyMs+=delta;
  const map=pruneDailyMap(readDailyMap());
- map[dailyDay]=Math.round(dailyMs);
+ const day=dayEntry(map[dailyDay]);
+ day.t=Math.round(dailyMs);
+ if(currentId)day.r[currentId]=Math.round((Number(day.r[currentId])||0)+delta);
+ map[dailyDay]=day;
  writeDailyMap(map);
  paintDaily();
+ if(el('dailyDialog')&&!el('dailyDialog').hidden)paintDailyDialog();
 }
 function dayLabel(key,today,yesterday){
  if(key===today)return 'Today';
@@ -810,44 +845,123 @@ function dayLabel(key,today,yesterday){
  const weekday=date.toLocaleDateString('en-US',{weekday:'short'});
  return weekday+' '+parts[1]+'/'+parts[2];
 }
-function paintDaily(){
- const list=el('dailyList');
- const empty=el('dailyEmpty');
- if(!list||!empty)return;
+function dailyRows(){
  ensureDaily();
- const live=playMark!=null?Math.max(0,performance.now()-playMark):0;
+ const live=livePlayMs();
  const map=readDailyMap();
  const today=dayKey();
  const yday=new Date();
  yday.setDate(yday.getDate()-1);
  const yesterday=dayKey(yday);
  const rows=[];
- const todayTotal=Math.max(0,Math.round(dailyMs+live));
- rows.push({key:today,ms:todayTotal,today:true});
- Object.keys(map).filter(key=>key!==today&&/^\d{4}-\d{2}-\d{2}$/.test(key)).sort().reverse().slice(0,13).forEach(key=>{
-  const ms=Math.max(0,Math.round(Number(map[key])||0));
-  if(ms>0)rows.push({key,ms,today:false});
+ const todayEntry=dayEntry(map[today]);
+ const todayRecs=Object.assign({},todayEntry.r);
+ if(currentId&&live>0)todayRecs[currentId]=Math.round((Number(todayRecs[currentId])||0)+live);
+ rows.push({key:today,ms:Math.max(0,Math.round(dailyMs+live)),recs:todayRecs,today:true});
+ Object.keys(map).filter(key=>key!==today&&/^\d{4}-\d{2}-\d{2}$/.test(key)).sort().reverse().forEach(key=>{
+  const entry=dayEntry(map[key]);
+  if(entry.t>0)rows.push({key,ms:entry.t,recs:entry.r,today:false});
  });
+ return {rows,today,yesterday,total:rows.reduce((sum,row)=>sum+row.ms,0)};
+}
+function paintDaily(){
+ const total=el('dailyTotal');
+ if(!total)return;
+ const info=dailyRows();
+ total.textContent=clockLong(info.total/1000);
+}
+function recordingName(id){
+ if(!id)return 'Recording';
+ if(id===currentId){
+  const typed=el('recordName')?el('recordName').value.trim():'';
+  if(typed)return typed;
+ }
+ if(dailyNameCache[id])return dailyNameCache[id];
+ return 'Recording';
+}
+async function refreshDailyNames(){
+ try{
+  const records=await listRecordings();
+  const names={};
+  records.forEach(record=>{if(record&&record.id)names[record.id]=record.name||'Recording'});
+  dailyNameCache=names;
+ }catch(_){}
+}
+function paintDailyDialog(){
+ const list=el('dailyDialogList');
+ const empty=el('dailyDialogEmpty');
+ const total=el('dailyDialogTotal');
+ if(!list||!empty||!total)return;
+ const info=dailyRows();
+ total.textContent=clockLong(info.total/1000);
  list.replaceChildren();
- if(!rows.some(row=>row.ms>0)&&!live){
+ const visible=info.rows.filter(row=>row.ms>0||row.today);
+ if(!visible.some(row=>row.ms>0)){
   empty.hidden=false;
-  empty.textContent="Play a recording to start today's total.";
   return;
  }
  empty.hidden=true;
- rows.forEach(row=>{
+ if(dailyOpenKey&&!visible.some(row=>row.key===dailyOpenKey&&row.ms>0))dailyOpenKey='';
+ visible.forEach(row=>{
   if(!row.today&&row.ms<=0)return;
   const item=document.createElement('li');
-  if(row.today)item.className='today';
+  item.className='daily-day'+(row.key===dailyOpenKey?' open':'');
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='daily-day-btn';
+  button.setAttribute('aria-expanded',row.key===dailyOpenKey?'true':'false');
   const day=document.createElement('span');
   day.className='day';
-  day.textContent=dayLabel(row.key,today,yesterday);
+  day.textContent=dayLabel(row.key,info.today,info.yesterday);
   const time=document.createElement('span');
   time.className='day-time';
   time.textContent=clockLong(row.ms/1000);
-  item.append(day,time);
+  button.append(day,time);
+  button.addEventListener('click',()=>{
+   dailyOpenKey=dailyOpenKey===row.key?'':row.key;
+   paintDailyDialog();
+  });
+  const recs=document.createElement('ul');
+  recs.className='daily-recs';
+  const entries=Object.keys(row.recs||{}).map(id=>({id,ms:Math.max(0,Math.round(Number(row.recs[id])||0))})).filter(entry=>entry.ms>0).sort((a,b)=>b.ms-a.ms);
+  if(!entries.length){
+   const none=document.createElement('li');
+   const name=document.createElement('span');
+   name.className='rec-name';
+   name.textContent=row.today?'No recording detail yet.':'No recording detail saved for this day.';
+   none.append(name);
+   recs.append(none);
+  }else{
+   entries.forEach(entry=>{
+    const line=document.createElement('li');
+    const name=document.createElement('span');
+    name.className='rec-name';
+    name.textContent=recordingName(entry.id);
+    name.title=name.textContent;
+    const recTime=document.createElement('span');
+    recTime.className='rec-time';
+    recTime.textContent=clockLong(entry.ms/1000);
+    line.append(name,recTime);
+    recs.append(line);
+   });
+  }
+  item.append(button,recs);
   list.append(item);
  });
+}
+async function openDailyDialog(){
+ await refreshDailyNames();
+ if(currentId){
+  const typed=el('recordName')?el('recordName').value.trim():'';
+  if(typed)dailyNameCache[currentId]=typed;
+ }
+ if(!dailyOpenKey)dailyOpenKey=dayKey();
+ paintDailyDialog();
+ el('dailyDialog').hidden=false;
+ el('dailyClose').focus();
+}
+function closeDailyDialog(){
+ el('dailyDialog').hidden=true;
 }
 function paintPlayed(){
  const node=el('playedTime');
@@ -1757,6 +1871,9 @@ async function renderLibrary(){
  el('library').hidden=false;
  fillGroupSuggestions(records);
  paintGroupFilter(records);
+ const names={};
+ records.forEach(record=>{if(record&&record.id)names[record.id]=record.name||'Recording'});
+ dailyNameCache=Object.assign({},dailyNameCache,names);
  host.replaceChildren();
  const live=new Set(records.map(record=>record.id));
  [...selectedIds].forEach(id=>{if(!live.has(id))selectedIds.delete(id)});
@@ -4754,8 +4871,13 @@ el('packInclude').addEventListener('click',()=>closePackDialog('include'));
 el('packExclude').addEventListener('click',()=>closePackDialog('exclude'));
 el('packCancel').addEventListener('click',()=>closePackDialog('cancel'));
 el('packDialog').addEventListener('click',event=>{if(event.target===el('packDialog'))closePackDialog('cancel')});
+el('dailyOpen').addEventListener('click',()=>openDailyDialog());
+el('dailyClose').addEventListener('click',closeDailyDialog);
+el('dailyDialog').addEventListener('click',event=>{if(event.target===el('dailyDialog'))closeDailyDialog()});
 window.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&el('packDialog')&&!el('packDialog').hidden){event.preventDefault();closePackDialog('cancel')}
+ if(event.key!=='Escape')return;
+ if(el('dailyDialog')&&!el('dailyDialog').hidden){event.preventDefault();closeDailyDialog();return}
+ if(el('packDialog')&&!el('packDialog').hidden){event.preventDefault();closePackDialog('cancel')}
 });
 el('toastCancel').addEventListener('click',()=>{
  job++;
@@ -4802,6 +4924,10 @@ el('recordName').addEventListener('input',()=>{
  remember();
  const option=currentId?[...el('fileSwitch').options].find(item=>item.value===currentId):null;
  if(option)option.textContent=currentName();
+ if(currentId){
+  dailyNameCache[currentId]=currentName();
+  if(el('dailyDialog')&&!el('dailyDialog').hidden)paintDailyDialog();
+ }
 });
 el('recordName').addEventListener('blur',()=>{
  if(!el('recordName').value.trim())el('recordName').value='Recording';
