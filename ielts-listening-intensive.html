@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f8fb">
-<meta name="description" content="Free IELTS intensive listening. Upload an MP3, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.">
+<meta name="description" content="Free IELTS intensive listening. Upload an MP3, MP4, WAV, or M4A, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://lvkai.github.io/ielts/ielts-listening-intensive.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="IELTS Intensive Listening">
-<meta property="og:description" content="Upload an MP3. The page transcribes it in the browser, plays each sentence once, or loops one sentence until your dictation matches.">
+<meta property="og:description" content="Upload an MP3, MP4, WAV, or M4A. The page transcribes it in the browser, plays each sentence once, or loops one sentence until your dictation matches.">
 <meta property="og:url" content="https://lvkai.github.io/ielts/ielts-listening-intensive.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"IELTS Intensive Listening","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://lvkai.github.io/ielts/ielts-listening-intensive.html","description":"Upload an MP3, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"IELTS Intensive Listening","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://lvkai.github.io/ielts/ielts-listening-intensive.html","description":"Upload an MP3, MP4, WAV, or M4A, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-D6BCN8YEYC"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-D6BCN8YEYC');</script>
 <title>IELTS Intensive Listening</title>
@@ -130,9 +130,9 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
  </div>
  <section id="stageUpload" class="panel" aria-label="Upload a recording">
   <div id="drop" class="drop">
-   <p>Drop an MP3 or learning pack here, or choose a file. WAV and M4A work too.</p>
-   <button type="button" id="choose" class="primary">Upload MP3</button>
-   <input id="file" type="file" accept=".mp3,audio/mpeg,.wav,audio/wav,.m4a,audio/mp4,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
+   <p>Drop an MP3, MP4, WAV, M4A, or learning pack here, or choose a file.</p>
+   <button type="button" id="choose" class="primary">Choose file</button>
+   <input id="file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4,audio/mp4,.wav,audio/wav,.m4a,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
   <div id="dailyStats" class="daily-stats" aria-label="Practice time">
@@ -2286,7 +2286,9 @@ async function ensurePlayBuffer(){
    return response.arrayBuffer();
   });
  }
- const buffer=await ctx.decodeAudioData(bytes.slice(0));
+ let buffer;
+ try{buffer=await ctx.decodeAudioData(bytes.slice(0))}
+ catch(_){throw new Error('This file could not be read. Use an MP3, MP4, WAV, or M4A.')}
  playBuffer=buffer;
  playBufferKey=key;
  return buffer;
@@ -4521,6 +4523,7 @@ async function audioTo16k(file){
  const context=new AudioContext();
  let decoded;
  try{decoded=await context.decodeAudioData(bytes.slice(0))}
+ catch(_){throw new Error('This file could not be read. Use an MP3, MP4, WAV, or M4A.')}
  finally{await context.close()}
  if(decoded.duration<0.4)throw new Error('The recording is too short.');
  if(decoded.duration>45*60)throw new Error('Use a recording under 45 minutes.');
@@ -4667,7 +4670,7 @@ function attachTrack(file){
  audio.pause();
  return new Promise((resolve,reject)=>{
   const ok=()=>{cleanup();resolve(audio.duration)};
-  const bad=()=>{cleanup();reject(new Error('This file could not be read. Use an MP3.'))};
+  const bad=()=>{cleanup();reject(new Error('This file could not be read. Use an MP3, MP4, WAV, or M4A.'))};
   const cleanup=()=>{audio.removeEventListener('loadedmetadata',ok);audio.removeEventListener('error',bad)};
   audio.addEventListener('loadedmetadata',ok);
   audio.addEventListener('error',bad);
