@@ -92,7 +92,7 @@ h1{margin:0;font-size:clamp(28px,4vw,36px);letter-spacing:-.04em;line-height:1.1
 .jump.blank{color:var(--muted)}.jump.blank .kind{color:#8a96a8}.player-bit.blank{color:#8a96a8;display:flex;align-items:center;justify-content:center;gap:0}.player-bit.blank svg{width:22px;height:22px;display:block}
 .jump.now{background:var(--blue-soft);color:var(--blue)}.jump .kind{width:16px;height:16px;display:flex;flex:none}.jump .kind svg{width:16px;height:16px}.jump b{flex:none;min-width:2em;text-align:right;font-variant-numeric:tabular-nums}.jump .who{flex:none;width:16px;color:var(--text);font-size:12px;font-weight:800;text-align:center;line-height:16px}.jump.now .who{color:var(--text)}.nav-time{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;font-weight:700}.nav-time .time-pad{visibility:hidden}.jump.now .nav-time{color:var(--blue)}.jump .draft-mark{width:14px;height:14px;display:flex;flex:none;color:var(--muted)}.jump.now .draft-mark{color:var(--blue)}.jump .draft-mark svg{width:14px;height:14px}.jump .flag-mark{margin-left:auto;width:14px;height:14px;display:flex;flex:none;color:var(--gold)}.jump .flag-mark svg{width:14px;height:14px}
 button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue);border-radius:999px;min-height:32px;min-width:32px;padding:0 8px;font-size:12px;font-weight:800}
-.player-controls,.practice-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0;padding-top:16px}.player-controls .icon-btn,.practice-actions .icon-btn{width:42px;min-width:42px;height:42px;min-height:42px;padding:0}.practice-actions .primary,.practice-actions .secondary{min-height:42px}#flagSentence[aria-pressed="true"]{background:#fff6df;border-color:#efd7a2;color:var(--gold)}
+.player-controls,.practice-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0;padding-top:16px}.player-controls .icon-btn,.practice-actions .icon-btn{width:42px;min-width:42px;height:42px;min-height:42px;padding:0}.practice-actions .primary,.practice-actions .secondary{min-height:42px}#flagSentence[aria-pressed="true"],#playerFlag[aria-pressed="true"]{background:#fff6df;border-color:#efd7a2;color:var(--gold)}
 .setting{position:relative;display:flex;align-items:center}.setting span{position:absolute;left:0;bottom:calc(100% + 3px);font-size:11px;line-height:1;color:var(--muted);font-weight:650;white-space:nowrap}.setting select{appearance:none;border:1px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23738097' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;min-height:42px;padding:0 28px 0 12px;font-weight:700}
 .note{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}.note.warn{color:var(--red)}
 .name-field{display:flex;align-items:center;gap:8px;margin-top:10px}.name-fields{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}.name-fields .name-field{margin-top:0}.name-field span{font-size:12px;color:var(--muted);font-weight:750}.name-field input{width:min(360px,100%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}.group-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.group-filter button{border:1px solid var(--line);background:#fff;color:#455874;border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:750}.group-filter button[aria-pressed="true"]{background:var(--blue-soft);border-color:#c5d4ff;color:var(--blue)}.library-group{display:block;margin-top:2px;color:var(--blue);font-size:12px;font-weight:700}
@@ -174,9 +174,11 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
    <div class="practice-main">
     <div class="player-head"><p id="playerCount" class="player-count"></p></div>
     <div class="player-controls">
+     <button type="button" id="playerFirst" class="secondary icon-btn" aria-label="First sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h14v2.2H5zm7 3.3-6.5 6.5H9.5V20h5v-6.2H18.5z"/></svg></button>
      <button type="button" id="playerPrev" class="secondary icon-btn" aria-label="Previous" disabled></button>
      <button type="button" id="playerPlay" class="primary icon-btn" aria-label="Play" disabled></button>
      <button type="button" id="playerNext" class="secondary icon-btn" aria-label="Next" disabled></button>
+     <button type="button" id="playerFlag" class="secondary icon-btn" aria-pressed="false" aria-label="Flag this sentence"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h2v18H6z"/><path fill="currentColor" d="M8 4h10l-2.2 4L18 12H8z"/></svg></button>
      <button type="button" id="playerText" class="secondary icon-btn" aria-pressed="true" aria-label="Hide subtitles"></button>
      <label class="setting"><span>Speed</span><select id="playerSpeed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1" selected>1.0×</option><option value="1.15">1.15×</option></select></label>
      <label class="setting"><span>Repeat</span><select id="playerRepeat" aria-label="Times to play each sentence"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></label>
@@ -3854,16 +3856,20 @@ function paintFlagMarks(nav){
   });
  });
 }
-function paintFlagButton(){
+function paintFlagButton(button){
  const sentence=sentences[cursor];
- const button=el('flagSentence');
  const on=!!(sentence&&sentence.flag);
- button.hidden=!(sentence&&!sentence.blank);
- button.setAttribute('aria-pressed',on?'true':'false');
- button.setAttribute('aria-label',on?'Remove flag':'Flag this sentence');
+ const can=!!(sentence&&!sentence.blank);
+ const nodes=button?[button]:[el('flagSentence'),el('playerFlag')];
+ nodes.forEach(node=>{
+  if(!node)return;
+  node.hidden=!can;
+  node.setAttribute('aria-pressed',on?'true':'false');
+  node.setAttribute('aria-label',on?'Remove flag':'Flag this sentence');
+ });
 }
 function toggleFlag(){
- if(phase!=='practice')return;
+ if(phase!=='practice'&&phase!=='player')return;
  const sentence=sentences[cursor];
  if(!sentence||sentence.blank)return;
  if(sentence.flag)delete sentence.flag;
@@ -4083,9 +4089,12 @@ function renderPlayer(){
  const no=dictateNo(cursor);
  const place=all?(no?no+' / '+all:'— / '+all):'';
  el('playerCount').textContent=place+(counted?' · '+playerPass+' of '+times:'');
+ const first=playerFirstIndex();
+ el('playerFirst').disabled=!sentences.length||cursor<=first;
  el('playerPrev').disabled=cursor<=0;
  el('playerNext').disabled=!sentences.length||cursor>=sentences.length-1;
  el('playerPlay').disabled=!sentences.length;
+ paintFlagButton(el('playerFlag'));
  el('playerFocus').hidden=!playerText;
  el('playerHidden').hidden=playerText;
  el('playerText').setAttribute('aria-pressed',playerText?'true':'false');
@@ -4339,11 +4348,21 @@ function syncSentenceButtons(){
  el('prevSentence').disabled=cursor<=first;
  el('nextSentence').disabled=cursor>=sentences.length-1;
 }
+function playerFirstIndex(){
+ if(playerSkipBlanks())return firstDictateIndex();
+ return 0;
+}
 function jumpFirstSentence(){
  if(phase!=='practice'||moving)return;
  const nav=el('sentenceNav');
  if(nav)nav.scrollTop=0;
  enter(0,undefined,1);
+}
+function jumpFirstPlayer(){
+ if(phase!=='player'||!sentences.length)return;
+ const nav=el('playerNav');
+ if(nav)nav.scrollTop=0;
+ playPlayerLine(0);
 }
 function stepSentence(delta){
  if(phase!=='practice'||moving)return;
@@ -4985,8 +5004,10 @@ setButtonIcon(el('playerPrev'),'prev','Previous');
 setButtonIcon(el('playerNext'),'next','Next');
 setButtonIcon(el('playerPlay'),'play','Play');
 setButtonIcon(el('playerText'),playerText?'subs':'subsOff',playerText?'Hide subtitles':'Show subtitles');
+el('playerFirst').addEventListener('click',jumpFirstPlayer);
 el('playerPrev').addEventListener('click',()=>stepPlayer(-1));
 el('playerNext').addEventListener('click',()=>stepPlayer(1));
+el('playerFlag').addEventListener('click',toggleFlag);
 el('playerPlay').addEventListener('click',togglePlayer);
 el('playerText').addEventListener('click',togglePlayerText);
 try{const savedSpeed=localStorage.getItem('ielts-intensive-player-speed');if(savedSpeed&&el('playerSpeed').querySelector('option[value="'+savedSpeed+'"]'))el('playerSpeed').value=savedSpeed}catch(_){}
