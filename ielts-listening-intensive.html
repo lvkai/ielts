@@ -131,8 +131,12 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
  <section id="stageUpload" class="panel" aria-label="Upload a recording">
   <div id="drop" class="drop">
    <p>Drop an MP3, MP4, WAV, M4A, or learning pack here, or choose a file.</p>
-   <button type="button" id="choose" class="primary">Choose file</button>
+   <div class="row-actions" style="justify-content:center">
+    <button type="button" id="choose" class="primary">Choose file</button>
+    <button type="button" id="importPackDrop" class="secondary">Import pack</button>
+   </div>
    <input id="file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4,audio/mp4,.wav,audio/wav,.m4a,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
+   <input id="packFile" type="file" accept=".ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
   <div id="dailyStats" class="daily-stats" aria-label="Practice time">
@@ -147,6 +151,7 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
     <div class="library-tools">
      <label class="select-all"><input id="selectAll" type="checkbox"> Select all</label>
      <button type="button" id="setGroup" class="export" disabled>Set group</button>
+     <button type="button" id="importPack" class="export">Import pack</button>
      <button type="button" id="exportPack" class="export" disabled>Export pack</button>
     </div>
    </div>
@@ -4868,6 +4873,14 @@ el('file').addEventListener('change',()=>{
  const file=el('file').files&&el('file').files[0];
  el('file').value='';
  if(file)takeIncoming(file);
+});
+function openPackPicker(){el('packFile').click()}
+el('importPack').addEventListener('click',openPackPicker);
+el('importPackDrop').addEventListener('click',openPackPicker);
+el('packFile').addEventListener('change',()=>{
+ const file=el('packFile').files&&el('packFile').files[0];
+ el('packFile').value='';
+ if(file)importPack(file);
 });
 ['dragenter','dragover'].forEach(name=>el('drop').addEventListener(name,event=>{event.preventDefault();el('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(name=>el('drop').addEventListener(name,event=>{event.preventDefault();el('drop').classList.remove('over')}));
