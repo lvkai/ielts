@@ -818,6 +818,29 @@ function readDailyMap(){
 function writeDailyMap(map){
  try{localStorage.setItem(DAILY_KEY,JSON.stringify(map))}catch(_){}
 }
+function historyPlayedMs(id){
+ if(!id)return 0;
+ const map=readDailyMap();
+ let sum=0;
+ Object.keys(map).forEach(key=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return;
+  sum+=Math.max(0,Math.round(Number(dayEntry(map[key]).r[id])||0));
+ });
+ return sum;
+}
+function keepPlayedMs(record){
+ if(!record||!record.id)return record;
+ const stored=Math.max(0,Math.round(Number(record.playedMs)||0));
+ const kept=Math.max(stored,historyPlayedMs(record.id));
+ record.playedMs=kept;
+ if(kept>stored)updateRecording(record.id,{playedMs:kept});
+ return record;
+}
+function liftPlayedFloor(){
+ if(!currentId)return;
+ const floor=Math.max(Math.round(playedMs)||0,historyPlayedMs(currentId));
+ if(floor>playedMs)playedMs=floor;
+}
 function dayEntry(value){
  if(value&&typeof value==='object'&&!Array.isArray(value)){
   const rows=value.r&&typeof value.r==='object'&&!Array.isArray(value.r)?value.r:{};
@@ -992,6 +1015,7 @@ function paintPlayed(){
  const node=el('playedTime');
  if(!node)return;
  const live=playMark!=null?Math.max(0,performance.now()-playMark):0;
+ liftPlayedFloor();
  const heard=Math.max(0,Math.round((playedMs+live)/1000));
  if(!currentId||!el('fileSwitch')||el('fileSwitch').hidden){node.hidden=true;node.textContent='';return}
  node.hidden=false;
@@ -1162,6 +1186,7 @@ async function listRecordings(){
  const tx=db.transaction('recordings','readonly');
  const records=await requestResult(tx.objectStore('recordings').getAll());
  await txDone(tx);
+ records.forEach(keepPlayedMs);
  const ranked=records.some(record=>Number.isFinite(Number(record.order)));
  return records.sort((a,b)=>{
   if(ranked){
@@ -1547,8 +1572,12 @@ function updateRecording(id,patch){
   const store=tx.objectStore('recordings');
   const existing=await requestResult(store.get(id));
   if(existing){
+   const previousPlayed=Math.max(0,Math.round(Number(existing.playedMs)||0));
    const next=Object.assign(existing,patch||{});
    if(Object.prototype.hasOwnProperty.call(patch||{},'group')&&!normalizeGroup(patch.group))delete next.group;
+   if(patch&&Object.prototype.hasOwnProperty.call(patch,'playedMs')){
+    next.playedMs=Math.max(previousPlayed,Math.round(Number(patch.playedMs)||0),historyPlayedMs(id));
+   }
    store.put(next);
   }
   await txDone(tx);
@@ -1568,7 +1597,7 @@ async function getRecording(id){
  const tx=db.transaction('recordings','readonly');
  const record=await requestResult(tx.objectStore('recordings').get(id));
  await txDone(tx);
- return record;
+ return record?keepPlayedMs(record):record;
 }
 async function getAudio(id){
  const db=await openDb();
@@ -1703,6 +1732,7 @@ function shouldTightenBlanksOnOpen(record){
  return blanksLookLoose(rows)||hasQuietDuplicate(rows);
 }
 function settlePlayTime(restart){
+ liftPlayedFloor();
  if(playMark==null)return;
  const now=performance.now();
  const delta=now-playMark;
@@ -1724,6 +1754,7 @@ function resetPlayMark(){
 }
 function startPlayClock(){
  if(!currentId)return;
+ liftPlayedFloor();
  if(playMark==null)playMark=performance.now();
  paintPlayed();
  if(!playPaintTimer){
@@ -1739,16 +1770,17 @@ function clearPlayedSave(){
 }
 function stopPlayClock(){
  settlePlayTime(false);
- schedulePlayedSave();
+ flushPlayedMs();
 }
 function schedulePlayedSave(){
  if(!currentId)return;
  clearPlayedSave();
  const id=currentId;
  const amount=Math.round(playedMs);
- playSaveTimer=setTimeout(()=>{
+  playSaveTimer=setTimeout(()=>{
   playSaveTimer=0;
-  updateRecording(id,{playedMs:amount});
+  if(currentId===id)updateRecording(id,{playedMs:Math.round(playedMs)});
+  else updateRecording(id,{playedMs:amount});
  },1000);
 }
 function flushPlayedMs(){
@@ -2054,7 +2086,7 @@ async function openRecording(id,mode){
   const duration=await attachTrack(audio.blob);
   if(mine!==job)return;
   currentId=id;
-  playedMs=Math.max(0,Number(record.playedMs)||0);
+  playedMs=Math.max(0,Number(record.playedMs)||0,historyPlayedMs(id));
   resetPlayMark();
   playSavedAt=0;
   paintPlayed();
@@ -5131,6 +5163,17 @@ el('sentences').addEventListener('focusin',event=>{
 });
 window.addEventListener('resize',()=>{if(phase==='review')fitAreas()});
 window.addEventListener('pagehide',()=>{if(phase==='practice')storeDraft();writePlace(cursor);stopPlayClock();flushRecording()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ if(currentId){
+  getRecording(currentId).then(record=>{
+   if(!record||record.id!==currentId)return;
+   const kept=Math.max(Math.round(playedMs)||0,Math.round(Number(record.playedMs)||0),historyPlayedMs(currentId));
+   if(kept>playedMs){playedMs=kept;paintPlayed()}
+  }).catch(()=>{});
+ }
+ if(phase==='upload')renderLibrary();
+});
 el('backTop').addEventListener('click',()=>{
  try{window.scrollTo({top:0,behavior:'smooth'})}
  catch(_){window.scrollTo(0,0)}
