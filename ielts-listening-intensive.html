@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f8fb">
-<meta name="description" content="Free IELTS intensive listening. Upload an MP3, MP4, WAV, or M4A, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.">
+<meta name="description" content="Free IELTS intensive listening. Upload an MP3, MP4, WAV, M4A, or ZIP, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://lvkai.github.io/ielts/ielts-listening-intensive.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="IELTS Intensive Listening">
-<meta property="og:description" content="Upload an MP3, MP4, WAV, or M4A. The page transcribes it in the browser, plays each sentence once, or loops one sentence until your dictation matches.">
+<meta property="og:description" content="Upload an MP3, MP4, WAV, M4A, or ZIP. The page transcribes it in the browser, plays each sentence once, or loops one sentence until your dictation matches.">
 <meta property="og:url" content="https://lvkai.github.io/ielts/ielts-listening-intensive.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"IELTS Intensive Listening","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://lvkai.github.io/ielts/ielts-listening-intensive.html","description":"Upload an MP3, MP4, WAV, or M4A, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"IELTS Intensive Listening","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://lvkai.github.io/ielts/ielts-listening-intensive.html","description":"Upload an MP3, MP4, WAV, M4A, or ZIP, transcribe it in the browser, play each sentence once, or loop one sentence until the dictation matches.","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-D6BCN8YEYC"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-D6BCN8YEYC');</script>
 <title>IELTS Intensive Listening</title>
@@ -130,9 +130,9 @@ button.who{border:1px solid #dbe4ff;background:var(--blue-soft);color:var(--blue
  </div>
  <section id="stageUpload" class="panel" aria-label="Upload a recording">
   <div id="drop" class="drop">
-   <p>Drop an MP3, MP4, WAV, M4A, or learning pack here, or choose a file.</p>
+   <p>Drop an MP3, MP4, WAV, M4A, ZIP, or learning pack here, or choose a file.</p>
    <button type="button" id="choose" class="primary">Choose file</button>
-   <input id="file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4,audio/mp4,.wav,audio/wav,.m4a,audio/x-m4a,.ielts-pack,application/json,.json" hidden>
+   <input id="file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4,audio/mp4,.wav,audio/wav,.m4a,audio/x-m4a,.zip,application/zip,application/x-zip-compressed,.ielts-pack,application/json,.json" hidden>
   </div>
   <p id="uploadError" class="note" style="color:var(--red)" role="status"></p>
   <div id="dailyStats" class="daily-stats" aria-label="Practice time">
@@ -1545,19 +1545,319 @@ async function importPack(file){
   renderLibrary();
  }
 }
+const zipNameOrder=new Intl.Collator('zh-CN',{sensitivity:'accent',numeric:true});
+function zipBaseName(path){
+ const parts=String(path||'').replace(/\\/g,'/').split('/');
+ return parts[parts.length-1]||'';
+}
+function zipGroupName(file){
+ // Group is the zip file name without the extension, then the usual 40-character group rule.
+ return normalizeGroup(stem(file));
+}
+function zipSkipPath(path){
+ const parts=String(path||'').replace(/\\/g,'/').split('/').filter(Boolean);
+ if(!parts.length)return true;
+ if(parts[0]==='__MACOSX')return true;
+ return parts.some(part=>part.startsWith('.'));
+}
+function zipAudioName(name){
+ return /\.(mp3|mp4|wav|m4a)$/i.test(name);
+}
+function zipMime(name){
+ const lower=String(name||'').toLowerCase();
+ if(lower.endsWith('.mp3'))return 'audio/mpeg';
+ if(lower.endsWith('.mp4'))return 'video/mp4';
+ if(lower.endsWith('.wav'))return 'audio/wav';
+ if(lower.endsWith('.m4a'))return 'audio/x-m4a';
+ if(lower.endsWith('.json')||lower.endsWith('.ielts-pack'))return 'application/json';
+ return 'application/octet-stream';
+}
+async function looksLikeZip(file){
+ const name=String(file&&file.name||'').toLowerCase();
+ const type=String(file&&file.type||'').toLowerCase();
+ if(name.endsWith('.zip')||type==='application/zip'||type==='application/x-zip-compressed')return true;
+ try{
+  const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+  return head.length>=4&&head[0]===0x50&&head[1]===0x4b&&(head[2]===3||head[2]===5||head[2]===7)&&(head[3]===4||head[3]===6||head[3]===8);
+ }catch(_){return false}
+}
+function zipU16(view,offset){return view.getUint16(offset,true)}
+function zipU32(view,offset){return view.getUint32(offset,true)}
+function zipDecodeName(bytes,utf8){
+ if(utf8)return new TextDecoder('utf-8').decode(bytes);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+ catch(_){return new TextDecoder('latin1').decode(bytes)}
+}
+function findZipEocd(view){
+ const min=Math.max(0,view.byteLength-22-65535);
+ for(let offset=view.byteLength-22;offset>=min;offset--){
+  if(zipU32(view,offset)!==0x06054b50)continue;
+  const comment=zipU16(view,offset+20);
+  if(offset+22+comment===view.byteLength)return offset;
+ }
+ return -1;
+}
+async function inflateZip(bytes,method){
+ if(method===0)return bytes;
+ if(method!==8)throw new Error('That ZIP could not be read.');
+ if(typeof DecompressionStream!=='function')throw new Error('That ZIP could not be read.');
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZipEntries(file){
+ const buffer=await file.arrayBuffer();
+ const view=new DataView(buffer);
+ const bytes=new Uint8Array(buffer);
+ const eocd=findZipEocd(view);
+ if(eocd<0)throw new Error('That ZIP could not be read.');
+ const count=zipU16(view,eocd+10);
+ const dirSize=zipU32(view,eocd+12);
+ const dirOffset=zipU32(view,eocd+16);
+ if(count===0xffff||dirSize===0xffffffff||dirOffset===0xffffffff)throw new Error('That ZIP could not be read.');
+ if(dirOffset+dirSize>bytes.length)throw new Error('That ZIP could not be read.');
+ const entries=[];
+ let cursor=dirOffset;
+ for(let i=0;i<count;i++){
+  if(cursor+46>bytes.length||zipU32(view,cursor)!==0x02014b50)throw new Error('That ZIP could not be read.');
+  const flags=zipU16(view,cursor+8);
+  const method=zipU16(view,cursor+10);
+  const compressed=zipU32(view,cursor+20);
+  const uncompressed=zipU32(view,cursor+24);
+  const nameLen=zipU16(view,cursor+28);
+  const extraLen=zipU16(view,cursor+30);
+  const commentLen=zipU16(view,cursor+32);
+  const localOffset=zipU32(view,cursor+42);
+  if(compressed===0xffffffff||uncompressed===0xffffffff||localOffset===0xffffffff)throw new Error('That ZIP could not be read.');
+  const nameBytes=bytes.subarray(cursor+46,cursor+46+nameLen);
+  const path=zipDecodeName(nameBytes,!!(flags&0x800));
+  cursor+=46+nameLen+extraLen+commentLen;
+  if(!path||path.endsWith('/')||zipSkipPath(path))continue;
+  if(flags&1)throw new Error('That ZIP could not be read.');
+  if(localOffset+30>bytes.length||zipU32(view,localOffset)!==0x04034b50)throw new Error('That ZIP could not be read.');
+  const localName=zipU16(view,localOffset+26);
+  const localExtra=zipU16(view,localOffset+28);
+  const dataStart=localOffset+30+localName+localExtra;
+  if(dataStart+compressed>bytes.length)throw new Error('That ZIP could not be read.');
+  const packed=bytes.subarray(dataStart,dataStart+compressed);
+  const raw=await inflateZip(packed,method);
+  if(uncompressed&&raw.length!==uncompressed)throw new Error('That ZIP could not be read.');
+  const name=zipBaseName(path);
+  entries.push({path,name,file:new File([raw],name,{type:zipMime(name)})});
+ }
+ entries.sort((a,b)=>zipNameOrder.compare(a.path,b.path));
+ return entries;
+}
+async function zipJobs(file){
+ const entries=await readZipEntries(file);
+ const jobs=[];
+ for(const entry of entries){
+  if(zipAudioName(entry.name)){
+   jobs.push({kind:'audio',name:stem(entry.file),file:entry.file});
+   continue;
+  }
+  if(!(await looksLikePack(entry.file)))continue;
+  let pack;
+  try{pack=JSON.parse(await entry.file.text())}
+  catch(_){throw new Error('That learning pack could not be read.')}
+  if(!pack||pack.format!==PACK_FORMAT||!Array.isArray(pack.recordings)||!pack.recordings.length)throw new Error('That file is not a valid learning pack.');
+  const includeProgress=!!pack.includeProgress;
+  for(const item of pack.recordings){
+   if(!item||!item.audio||!item.audio.base64)throw new Error('A recording in the pack is missing audio.');
+   jobs.push({kind:'pack',name:String(item.name||'').trim()||'Recording',item,includeProgress});
+  }
+ }
+ return jobs;
+}
+async function saveZipGroup(id,group){
+ if(!id||!group)return;
+ await updateRecording(id,{group});
+}
+async function flushCurrentRecording(){
+ if(!currentId){
+  playedMs=0;
+  resetPlayMark();
+  playSavedAt=0;
+  return;
+ }
+ writePlace(cursor);
+ settlePlayTime(false);
+ const previous=currentId;
+ const patch={name:currentName(),group:groupToSave(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
+ if(analysisVersion)patch.analysis=analysisVersion;
+ if(blankPass)patch.blankPass=blankPass;
+ if(silencePass)patch.silencePass=silencePass;
+ currentId=null;
+ playedMs=0;
+ resetPlayMark();
+ playSavedAt=0;
+ await updateRecording(previous,patch);
+}
+async function transcribeIncoming(file,mine){
+ const pendingName=stem(file);
+ setWork('Preparing '+pendingName+'…',null);
+ const duration=await attachTrack(file);
+ if(mine!==job)return null;
+ setWork('Reading the audio…',null);
+ const samples=await audioTo16k(file);
+ sampleCache={id:null,samples};
+ if(mine!==job)return null;
+ setWork('Loading the speech model…',null);
+ const transcriber=await loadTranscriber(onDownload);
+ if(mine!==job)return null;
+ const {WhisperTextStreamer}=await loadLibrary();
+ const totalChunks=chunkCount(samples.length);
+ let doneChunks=0,within=0,shown=0;
+ const started=performance.now();
+ const paint=()=>{
+  if(mine!==job)return;
+  const frac=Math.min(1,Math.max(0,within/28));
+  const raw=(Math.min(doneChunks,totalChunks)+(doneChunks>=totalChunks?0:frac))/totalChunks*100;
+  shown=Math.max(shown,Math.min(100,raw));
+  const elapsed=(performance.now()-started)/1000;
+  setWork('Transcribing '+clock(duration*shown/100)+' of '+clock(duration)+' · '+clock(elapsed)+' elapsed',shown);
+ };
+ const streamer=new WhisperTextStreamer(transcriber.tokenizer,{
+  skip_special_tokens:true,
+  callback_function:()=>{},
+  on_chunk_end:time=>{
+   if(!Number.isFinite(time))return;
+   within=Math.max(within,time);
+   paint();
+  },
+  on_finalize:()=>{
+   streamer.waiting_for_timestamp=false;
+   doneChunks+=1;
+   within=0;
+   paint();
+  }
+ });
+ paint();
+ const tick=setInterval(paint,400);
+ let result;
+ try{
+  const options={return_timestamps:'word',chunk_length_s:28,stride_length_s:5,streamer};
+  if(activeModel===MODEL_TURBO){options.language='english';options.task='transcribe'}
+  result=await transcriber(samples,options);
+ }finally{
+  clearInterval(tick);
+ }
+ if(mine!==job)return null;
+ transcribeMs=performance.now()-started;
+ setWork('Splitting into sentences…',100);
+ const decoded=sampleDuration(samples,16000);
+ const cutDur=decoded||duration;
+ const built=sentencesFromWords(result&&result.chunks);
+ sentences=built.length?built:(result&&result.text? [markSentence({text:tidyTranscript(result.text),start:0,end:cutDur})] : []);
+ if(!built.length)refinePrompts(sentences);
+ clampSentences(cutDur);
+ sentences=cutSentences(sentences,samples,16000,cutDur);
+ if(sentences.some(item=>item&&item.needsTranscript)){
+  setWork('Transcribing speech after long pauses…',null);
+  await fillTranscriptGaps(sentences,samples,16000,mine);
+  if(mine!==job)return null;
+ }
+ tightenBlankEdges(sentences,samples,16000);
+ balanceLeadQuiet(sentences,samples,16000,0.2);
+ dropQuietDuplicates(sentences,samples,16000);
+ refinePrompts(sentences);
+ blankPass=1;
+ silencePass=3;
+ if(!sentences.length)throw new Error('No speech was found in this recording.');
+ setWork('Marking speakers…',100);
+ assignSpeakers(sentences,samples,16000);
+ return cutDur;
+}
+async function importZipAudio(file,group,mine){
+ const cutDur=await transcribeIncoming(file,mine);
+ if(mine!==job||cutDur==null)return null;
+ const name=stem(file);
+ const id=await createRecording(file,name,cutDur,transcribeMs,group);
+ currentId=null;
+ playedMs=0;
+ resetPlayMark();
+ manualEdit=false;
+ recordCreated=0;
+ analysisVersion=ANALYSIS;
+ sampleCache={id:null,samples:null};
+ return id;
+}
+async function importZip(file){
+ el('uploadError').textContent='';
+ const group=zipGroupName(file);
+ const mine=++job;
+ stopAudio();
+ clearPlayedSave();
+ clearTimeout(saveTimer);
+ saveTimer=0;
+ await flushCurrentRecording();
+ if(mine!==job)return;
+ clearOpen();
+ downloads.clear();
+ transcribeMs=null;
+ manualEdit=false;
+ recordCreated=0;
+ workReturn='upload';
+ sampleCache={id:null,samples:null};
+ show('work');
+ setWork('Opening ZIP…',null);
+ let imported=0;
+ try{
+  const jobs=await zipJobs(file);
+  if(mine!==job)return;
+  if(!jobs.length)throw new Error('That ZIP has no MP3, MP4, WAV, M4A, or learning pack.');
+  for(let i=0;i<jobs.length;i++){
+   if(mine!==job)return;
+   const item=jobs[i];
+   setWork('Importing '+(i+1)+' of '+jobs.length+': '+item.name+'…',Math.round((i/jobs.length)*100));
+   await new Promise(resolve=>setTimeout(resolve,0));
+   if(mine!==job)return;
+   try{
+    let id=null;
+    if(item.kind==='pack'){
+     id=await importOneRecording(item.item,item.includeProgress);
+     if(id)await saveZipGroup(id,group);
+    }else{
+     id=await importZipAudio(item.file,group,mine);
+    }
+    if(mine!==job)return;
+    if(id)imported++;
+    else if(item.kind==='audio')return;
+   }catch(error){
+    const detail=(error&&error.message)||'The ZIP could not be imported.';
+    const failed=new Error('Could not import “'+item.name+'” from the ZIP ('+(i+1)+' of '+jobs.length+'). '+detail);
+    failed.imported=imported;
+    throw failed;
+   }
+  }
+  if(mine!==job)return;
+  selectedIds.clear();
+  currentId=null;
+  show('upload');
+  await renderLibrary();
+ }catch(error){
+  if(mine!==job)return;
+  currentId=null;
+  show('upload');
+  const detail=error&&error.imported!=null&&error.message?error.message:((error&&error.message)||'The ZIP could not be imported.');
+  const partial=imported?(' '+imported+' recording'+(imported===1?' was':'s were')+' imported before this error. You can open the ZIP again.'):'';
+  el('uploadError').textContent=detail+partial;
+  renderLibrary();
+ }
+}
 async function takeIncoming(file){
  if(!file)return;
+ if(await looksLikeZip(file))return importZip(file);
  if(await looksLikePack(file))return importPack(file);
  return startJob(file);
 }
-function createRecording(file,name,duration,tookMs){
+function createRecording(file,name,duration,tookMs,group){
  const id=crypto.randomUUID();
  return queueWrite(async()=>{
   const db=await openDb();
   const tx=db.transaction(['recordings','audio'],'readwrite');
   const record={id,name,fileName:file.name||'recording',created:Date.now(),duration,sentences:snapshot(),analysis:ANALYSIS,blankPass:1,silencePass:3,playedMs:0,manualEdit:false};
-  const group=groupForNewRecording();
-  if(group)record.group=group;
+  const chosen=group==null?groupForNewRecording():normalizeGroup(group);
+  if(chosen)record.group=chosen;
   if(Number.isFinite(tookMs)&&tookMs>=0)record.transcribeMs=Math.round(tookMs);
   tx.objectStore('recordings').put(record);
   tx.objectStore('audio').put({id,blob:file,mimeType:file.type||'audio/mpeg'});
@@ -4760,32 +5060,11 @@ async function startJob(file){
  saveTimer=0;
  const pendingName=stem(file);
  const pendingGroup=groupForNewRecording();
- if(currentId){
-  writePlace(cursor);
-  settlePlayTime(false);
-  const previous=currentId;
-  const patch={name:currentName(),group:groupToSave(),sentences:snapshot(),place:clampIndex(cursor),playedMs:Math.round(playedMs),manualEdit:!!manualEdit};
-  if(analysisVersion)patch.analysis=analysisVersion;
-  if(blankPass)patch.blankPass=blankPass;
-  if(silencePass)patch.silencePass=silencePass;
-  currentId=null;
-  playedMs=0;
-  resetPlayMark();
-  playSavedAt=0;
-  el('recordName').value=pendingName;
-  setOpenGroup(pendingGroup);
-  paintPlayed();
-  fillFileSwitch();
-  await updateRecording(previous,patch);
- }else{
-  playedMs=0;
-  resetPlayMark();
-  playSavedAt=0;
-  el('recordName').value=pendingName;
-  setOpenGroup(pendingGroup);
-  paintPlayed();
-  fillFileSwitch();
- }
+ await flushCurrentRecording();
+ el('recordName').value=pendingName;
+ setOpenGroup(pendingGroup);
+ paintPlayed();
+ fillFileSwitch();
  if(mine!==job)return;
  clearOpen();
  downloads.clear();
@@ -4795,78 +5074,9 @@ async function startJob(file){
  workReturn='upload';
  sampleCache={id:null,samples:null};
  show('work');
- setWork('Preparing '+pendingName+'…',null);
  try{
-  const duration=await attachTrack(file);
-  if(mine!==job)return;
-  setWork('Reading the audio…',null);
-  const samples=await audioTo16k(file);
-  sampleCache={id:null,samples};
-  if(mine!==job)return;
-  setWork('Loading the speech model…',null);
-  const transcriber=await loadTranscriber(onDownload);
-  if(mine!==job)return;
-  const {WhisperTextStreamer}=await loadLibrary();
-  const totalChunks=chunkCount(samples.length);
-  let doneChunks=0,within=0,shown=0;
-  const started=performance.now();
-  const paint=()=>{
-   if(mine!==job)return;
-   const frac=Math.min(1,Math.max(0,within/28));
-   const raw=(Math.min(doneChunks,totalChunks)+(doneChunks>=totalChunks?0:frac))/totalChunks*100;
-   shown=Math.max(shown,Math.min(100,raw));
-   const elapsed=(performance.now()-started)/1000;
-   setWork('Transcribing '+clock(duration*shown/100)+' of '+clock(duration)+' · '+clock(elapsed)+' elapsed',shown);
-  };
-  const streamer=new WhisperTextStreamer(transcriber.tokenizer,{
-   skip_special_tokens:true,
-   callback_function:()=>{},
-   on_chunk_end:time=>{
-    if(!Number.isFinite(time))return;
-    within=Math.max(within,time);
-    paint();
-   },
-   on_finalize:()=>{
-    streamer.waiting_for_timestamp=false;
-    doneChunks+=1;
-    within=0;
-    paint();
-   }
-  });
-  paint();
-  const tick=setInterval(paint,400);
-  let result;
-  try{
-   const options={return_timestamps:'word',chunk_length_s:28,stride_length_s:5,streamer};
-   if(activeModel===MODEL_TURBO){options.language='english';options.task='transcribe'}
-   result=await transcriber(samples,options);
-  }finally{
-   clearInterval(tick);
-  }
-  if(mine!==job)return;
-  transcribeMs=performance.now()-started;
-  setWork('Splitting into sentences…',100);
-  const decoded=sampleDuration(samples,16000);
-  const cutDur=decoded||duration;
-  const built=sentencesFromWords(result&&result.chunks);
-  sentences=built.length?built:(result&&result.text? [markSentence({text:tidyTranscript(result.text),start:0,end:cutDur})] : []);
-  if(!built.length)refinePrompts(sentences);
-  clampSentences(cutDur);
-  sentences=cutSentences(sentences,samples,16000,cutDur);
-  if(sentences.some(item=>item&&item.needsTranscript)){
-   setWork('Transcribing speech after long pauses…',null);
-   await fillTranscriptGaps(sentences,samples,16000,mine);
-   if(mine!==job)return;
-  }
-  tightenBlankEdges(sentences,samples,16000);
-  balanceLeadQuiet(sentences,samples,16000,0.2);
-  dropQuietDuplicates(sentences,samples,16000);
-  refinePrompts(sentences);
-  blankPass=1;
-  silencePass=3;
-  if(!sentences.length)throw new Error('No speech was found in this recording.');
-  setWork('Marking speakers…',100);
-  assignSpeakers(sentences,samples,16000);
+  const cutDur=await transcribeIncoming(file,mine);
+  if(mine!==job||cutDur==null)return;
   try{
    const name=pendingName||stem(file);
    currentId=await createRecording(file,name,cutDur,transcribeMs);
